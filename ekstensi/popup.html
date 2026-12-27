@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="id"><meta charset="utf-8"><title>Kawan Kursor</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#10302f,#eef8f2);--card:light-dark(#fbfffc,#ffffff2e)}
+body{margin:0;width:300px;padding:14px;box-sizing:border-box;font:500 15px/1.35 ui-rounded,system-ui,sans-serif;background:light-dark(#d9efdf,#12291f);color:var(--ink)}
+label,h2{display:flex;align-items:center;justify-content:space-between;min-height:34px;margin:0;font-size:15px;font-weight:700}#aktif{width:20px;height:20px;accent-color:#3f8a2c}
+h2{margin-top:6px}output,#nama{font-weight:500}
+#pilih{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+button{border:0;padding:4px;border-radius:14px;font:inherit;font-size:13px;color:inherit;background:light-dark(#fbfffc88,#ffffff14);cursor:pointer}
+button:hover{background:var(--card)}#pilih [aria-pressed=true]{background:var(--card);box-shadow:0 0 0 3px light-dark(#ffd34d,#c98f14)}
+#ukuran{width:100%;margin:0;height:28px;accent-color:var(--ink)}
+#warna{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}#warna button{height:32px;border-radius:10px;background:var(--c);box-shadow:inset 0 0 0 2px #0002}
+#warna button:last-child{grid-column:span 2;background:var(--card)}#warna [aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+#bebas{width:52px;height:30px;padding:0;border:0;background:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}img{display:block;width:100%}
+</style>
+<label>Tampilkan kawan kursor <input type="checkbox" id="aktif"></label>
+<h2>Karakter <span id="nama"></span></h2><div id="pilih" role="group" aria-label="Pilih karakter"></div>
+<label for="ukuran">Ukuran <output id="persen" for="ukuran"></output></label><input type="range" id="ukuran" min="50" max="200" step="5">
+<h2>Warna</h2><div id="warna" role="group" aria-label="Pilih warna"></div>
+<label>Warna bebas <input type="color" id="bebas"></label>
+<script src="popup.js"></script></html>
