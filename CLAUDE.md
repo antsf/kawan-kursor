@@ -6,6 +6,7 @@ Hewan kecil yang mengejar kursor, dalam tiga bentuk: halaman web, ekstensi brows
 - `index.html`: seluruh karakter, gerak, suara, dan latar. Ini sumber untuk ketiga bentuk.
 - `ekstensi/`: `content.js` memasang bingkai tembus klik dan mengirim posisi kursor; `popup.*` untuk pengaturan.
 - `mac/main.swift`: jendela tembus pandang berisi halaman yang sama.
+- `desktop/`: aplikasi Electron untuk Windows dan Linux. `siapkan.js` membuat `desktop/app/` (tidak masuk git) dari `index.html` dan `ekstensi/`; jendela pengaturannya memakai `popup.html` yang sama.
 - `dist/`: hasil build, tidak masuk git. Jangan diedit langsung.
 
 ## Build
@@ -32,4 +33,4 @@ Belum ada test suite; `index.html` hanya punya beberapa `console.assert`. Setela
 3. Jalankan `./build.sh`, lalu coba aplikasi dan ekstensinya.
 
 ## Versi
-SemVer. Ubah bersamaan: `README.md`, `CHANGELOG.md`, `ekstensi/manifest.json`, dan `mac/Info.plist` (`CFBundleShortVersionString`, dan `CFBundleVersion` naik satu).
+SemVer. Ubah bersamaan: `README.md`, `CHANGELOG.md`, `ekstensi/manifest.json`, `desktop/package.json`, `desktop/package-lock.json`, dan `mac/Info.plist` (`CFBundleShortVersionString`, dan `CFBundleVersion` naik satu).

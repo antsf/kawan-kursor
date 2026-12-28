@@ -2,6 +2,14 @@
 
 Versi mengikuti [SemVer](https://semver.org/lang/id/). `CFBundleVersion` di aplikasi Mac naik satu di setiap versi.
 
+## Belum dirilis
+
+### Ditambahkan
+- Aplikasi desktop untuk Windows dan Linux di `desktop/`, dijalankan dengan `npm start`. Versi Linux belum pernah diuji.
+
+### Masalah yang diketahui
+- Desktop Windows: di mesin uji, jendela pengaturan tidak selesai dimuat dan proses aplikasi lama atau tidak mau berhenti saat keluar. Penyebabnya belum ditemukan; aplikasi Electron kosong di mesin itu juga lambat membuka jendela dan tidak mau berhenti.
+
 ## 1.5.0 - 2026-12-28
 
 ### Diubah

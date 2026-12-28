@@ -18,6 +18,19 @@ Untuk memperbarui: ganti isi folder itu dengan versi baru, klik tombol muat ulan
 2. Jika macOS menolak karena pengembang tidak dikenal: Pengaturan Sistem > Privasi & Keamanan > Tetap Buka.
 3. Pilih karakter, ukuran, dan warna dari ikon di menu bar.
 
+**Windows dan Linux (dijalankan dari kode sumber; Linux belum diuji)**
+1. Pasang [Node.js](https://nodejs.org) 22.12 ke atas, lalu di folder ini:
+   ```
+   cd desktop
+   npm install
+   npm start
+   ```
+   `npm start` pertama kali mengunduh Electron, jadi butuh internet.
+2. Pilih karakter, ukuran, dan warna dari ikon di tray. Jika desktop Linux Anda tidak punya tray (misalnya GNOME bawaan), jalankan aplikasinya sekali lagi untuk membuka pengaturan.
+3. Di Linux Wayland, aplikasi berjalan lewat XWayland: hewan hanya mengikuti kursor saat kursor berada di atas aplikasi X11. Pakai sesi X11, atau ekstensi browser di atas.
+
 Yang dibaca hanya posisi, klik, dan gulir kursor. Tidak ada ketikan atau isi halaman yang dibaca, dan tidak ada data yang dikirim.
 
-Membangun ulang: `./build.sh` (butuh Xcode Command Line Tools dan Python 3).
+Di Windows dan Linux, klik dan gulir dibaca lewat pustaka `uiohook-napi`. Pustaka itu juga menerima kejadian papan ketik dari sistem, tetapi aplikasi ini tidak mendengarkan atau menyimpannya.
+
+Membangun ulang ekstensi dan versi Mac: `./build.sh` (butuh macOS, Xcode Command Line Tools, dan Python 3). Versi desktop: `npm run build:win` di Windows atau `npm run build:linux` di Linux, dari folder `desktop`; hasilnya di `dist/desktop`. `npm run siapkan` hanya membuat `desktop/app`, yang juga bisa dimuat langsung sebagai ekstensi browser.

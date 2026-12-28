@@ -1,0 +1,58 @@
+{
+  "name": "kawan-kursor",
+  "productName": "Kawan Kursor",
+  "version": "1.5.0",
+  "description": "Hewan kecil yang mengejar kursor, untuk Windows dan Linux.",
+  "homepage": "https://github.com/antsf/kawan-kursor",
+  "author": "Kawan Kursor <kawan-kursor@users.noreply.github.com>",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "siapkan": "node siapkan.js",
+    "start": "node siapkan.js && electron .",
+    "build:win": "node siapkan.js && electron-builder --win --x64",
+    "build:linux": "node siapkan.js && electron-builder --linux --x64"
+  },
+  "build": {
+    "appId": "app.kawankursor.desktop",
+    "directories": {
+      "output": "../dist/desktop"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**"
+    ],
+    "npmRebuild": false,
+    "publish": null,
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "app/gambar/ikon.png"
+    },
+    "nsis": {
+      "artifactName": "kawan-kursor-windows-instal.${ext}"
+    },
+    "portable": {
+      "artifactName": "kawan-kursor-windows-portabel.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "app/gambar/ikon.png",
+      "category": "Utility",
+      "artifactName": "kawan-kursor-linux.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
+  }
+}
