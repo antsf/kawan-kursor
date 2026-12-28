@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kawan Kursor",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Kodok, kapibara, walrus, atau lobster kecil yang mengejar kursor Anda di setiap halaman web.",
   "icons": {"48": "gambar/0.png", "128": "gambar/ikon.png"},
   "action": {"default_popup": "popup.html", "default_icon": "gambar/0.png"},
