@@ -81,6 +81,7 @@ header{padding:8px 16px}#colors{margin-left:auto}#panel{right:16px}
 {
 const $ = s => document.querySelector(s), TAU = Math.PI * 2, {sin, cos, min, max, hypot, abs, PI} = Math;
 const clamp = (v, a, b) => max(a, min(b, v));
+const toys = !location.hash.startsWith('#tempel') || location.hash.includes('mainan'); // the extension can pass a touch on the toy through; other hosts cannot
 const overlay = location.hash.startsWith('#tempel'); // see-through mode used by the browser extension and the Mac app
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
@@ -123,10 +124,9 @@ const CLIPS = [
   {id:'left', label:'Klik kiri', how:'Mulut terbuka, lidah menjulur menangkap lalat.', dur:.85, at:.22, f:t => ({tongue:tongueAt(t), gape:gapeAt(t), tx:-66, ty:-84, fx:-.7, ...(t > .5 && {eye:'happy', mouth:'chew', chew:sin((t - .5) * 36)})})},
   {id:'right', label:'Klik kanan', how:'Melambaikan tangan.', dur:1.2, at:.3, f:t => ({aR:clamp(min(t, 1.2 - t) * 8, 0, 1) * (.85 + .15 * sin(t * 22)), eye:'happy', fx:.2})},
   {id:'middle', label:'Klik tengah', how:'Melompat girang dengan dua tangan.', dur:.7, run:1.4, at:.3, f:t => { const h = hop(t / .7 % 1), a = min(1, (h.z || 0) / 20); return {...h, fore:0, pitch:-.3 * a, ext:.35 * a, aL:a, aR:a, eye:'happy', mouth:'open'}; }},
-  {id:'drag', label:'Main teratai', how:'Ketuk atau lempar teratai: kodok mengejar, berselancar di atasnya, salto, lalu memakai bunganya jadi topi.', dur:6, at:1.2, f:t => {
-    if (t < 3.9) return {raft:1, aL:.8 + .25 * sin(t * 7), aR:.8 - .25 * sin(t * 7), roll:sin(t * 3.2) * .17, sq:1 + sin(t * 9) * .04, eye:'happy', mouth:'open'};
-    if (t < 4.8) { const u = (t - 3.9) / .9; return {raft:1, z:sin(u * PI) * 62, roll:u * TAU, curl:.5, aL:.6, aR:.6, eye:'happy', mouth:'open'}; }
-    return {raft:2, lotus:1, eye:'happy', aL:.7 + .2 * sin(t * 13), aR:.7 - .2 * sin(t * 13), roll:sin(t * 6) * .07, sq:1 - abs(sin(t * 6)) * .06};
+  {id:'drag', label:'Main teratai', how:'Ketuk atau lempar teratai: kodok mengejar, menepuknya, lalu naik dan bersantai di atasnya sambil bersuara.', dur:5, at:1.9, f:t => {
+    const call = max(0, sin((t - 1.5) * TAU / .75)) * (t > 1.5 && t < 3), pat = t > 3.3 && t < 4.5 ? sin((t - 3.3) / 1.2 * PI) : 0; // lands, rocks with the leaf, calls twice, pats the petals
+    return {raft:1, sq:1 - .2 * Math.exp(-t * 5) * cos(t * 15), roll:sin(t * 4.6) * .13 * Math.exp(-t * .7), throat:.75 * call, ...(t > 1.5 && t < 3 && {say:1}), aL:.3 * pat * max(0, sin(t * 13)), aR:.3 * pat * max(0, -sin(t * 13)), eye:t > .5 && t < 4.4 ? 'happy' : 'open'};
   }},
   {id:'load', label:'Memuat', how:'Tekan dan tahan tombol kiri.', dur:1.2, run:2.4, at:.4, f:t => ({spin:t / 1.2, fy:-.2, mouth:'flat', sq:1 + sin(t / 1.2 * TAU) * .02})},
   {id:'scroll', label:'Gulir', how:'Putar roda mouse, kodok berguling.', dur:.9, at:.12, f:t => ({roll:t / .9 * TAU, curl:1, z:4})},
@@ -148,10 +148,10 @@ const CAPY = {
   walk:{dur:1.2, at:.3, how:'Geser kursor, kapibara berjalan santai mendekat.', f:t => amble(t / 1.2 * TAU)},
   move:{label:'Lari', dur:.55, at:.05, how:'Geser kursor jauh, kapibara berlari dengan empat kaki.', f:t => gallop(t / .55 * TAU)},
   swim:{dur:2.1, at:.4, how:'Arahkan kursor ke sungai, kapibara berenang, hanya kepalanya terlihat.', f:paddle},
-  left:{how:'Kapibara menggigit semangka, lalu mengunyah.', f:t => ({tongue:tongueAt(t), gape:gapeAt(t), tx:82, ty:-86, nod:-.2 * gapeAt(t), ...(t > .5 && {eye:'happy', ...munch(t)})})},
+  left:{how:'Kapibara menggigit jeruk, lalu mengunyah.', f:t => ({tongue:tongueAt(t), gape:gapeAt(t), tx:82, ty:-86, nod:-.2 * gapeAt(t), ...(t > .5 && {eye:'happy', ...munch(t)})})},
   right:{dur:1.6, at:.5, how:'Kapibara duduk dan mengangkat kaki depan.', f:t => ({sit:1, paw:clamp(min(t - .2, 1.6 - t) * 5, 0, 1) * (.85 + .15 * sin(t * 16)), eye:'happy', nod:-.1})},
   middle:{dur:.7, run:1.4, at:.35, how:'Kapibara meloncat girang dengan keempat kakinya.', f:t => { const u = clamp((t / .7 - .15) / .7, 0, 1), a = 4 * u * (1 - u); return {z:a * 30, pitch:cos(u * PI) * -.22 * min(1, a * 3), nod:-.1, ear:-.6 * a, wa:a, gal:1, wk:PI, eye:'happy', mouth:'open'}; }},
-  drag:{label:'Main bebek', dur:1.2, run:7, at:.3, how:'Ketuk atau lempar bebek: kapibara mengejar, menggendongnya di kepala, lalu memimpin barisan anak bebek.', f:t => ({...amble(t / 1.2 * TAU), nod:sin(t / 1.2 * TAU) * .03, lotus:1, eye:'happy'})},
+  drag:{label:'Main bebek', dur:6.4, at:2.6, how:'Ketuk atau lempar bebek: kapibara mengejar, menyenggolnya dengan moncong, lalu duduk santai dengan bebek di kepala.', f:t => t < 5.6 ? {lotus:1, sit:t > .5 ? 1 : 0, nod:.3 * max(0, 1 - t / .5) - .04 + sin(t * 1.7) * .035 + .5 * ss(5.1, 5.6, t), ear:sin(t * 26) * .55 * (t % 2.1 > 1.5 && t % 2.1 < 1.85), eye:t > .9 && t < 5 ? 'happy' : 'open', breath:sin(t * 1.9), ...(t > 2.3 && t < 4.3 && munch(t * .8))} : {sit:1, nod:.3 * (1 - ss(5.8, 6.3, t)), eye:'open'}},
   load:{how:'Tekan dan tahan tombol kiri, kapibara duduk menunggu.', f:t => ({sit:1, spin:t / 1.2, ...munch(t)})},
   scroll:{dur:1.4, at:.62, how:'Putar roda mouse, kapibara berguling di punggungnya.', f:t => ({flip:t / 1.4 * TAU, lie:.6, eye:'happy', kick:t * 9})},
   croak:{how:'Tekan huruf apa saja, kapibara bersiul.', f:t => { const g = max(0, sin(t / 1.2 * TAU * 2 - .4)); return {gape:g * .55, nod:-.12 - g * .14, say:1, ear:g * .4}; }},
@@ -174,7 +174,11 @@ const LOB = {
   left:{dur:1.15, at:.22, how:'Capit menjulur mengambil cacing, lalu menyuapkannya ke mulut.', f:t => ({tongue:t < .26 ? tongueAt(t) : t < .5 ? cos((t - .26) / .24 * PI / 2) : 0, eat:clamp((t - .28) / .22, 0, 1) * clamp((1.15 - t) / .15, 0, 1), hold:t > .19 && t < .85 ? 1 : 0, snapA:t < .2 ? 1 : .15, tx:98, ty:-66, ...(t > .5 && {eye:'happy', mouth:'chew', chew:sin(t * 30)})})},
   right:{dur:1.2, at:.35, how:'Lobster melambaikan capitnya.', f:t => ({clawA:clamp(min(t, 1.2 - t) * 7, 0, 1) * (.95 + .15 * sin(t * 18)), snapA:snap(t, 18), eye:'happy', ant:sin(t * 8)})},
   middle:{dur:.7, run:2.1, at:.18, how:'Lobster menari dengan kedua capit di atas.', f:t => ({clawA:.95, clawB:1, snapA:snap(t, 18), snapB:1 - snap(t, 18), z:abs(sin(t / .7 * TAU)) * 13, pitch:sin(t / .7 * TAU) * .1, curl:.2 + .2 * sin(t / .7 * TAU), eye:'happy', mouth:'open', ant:sin(t / .7 * TAU)})},
-  drag:{label:'Main mutiara', dur:5.5, at:1.3, how:'Ketuk atau lempar kerang: lobster mengejar, membukanya, lalu melempar-lempar tiga mutiara dengan capitnya.', f:t => t < 4.8 ? {juggle:t, clawA:.72 + .24 * sin(t * 8.4), clawB:.72 - .24 * sin(t * 8.4), snapA:.7, snapB:.7, z:abs(sin(t * 4.2)) * 3, eye:'happy', ant:sin(t * 4.2), curl:.16 + .08 * sin(t * 4.2)} : {clawA:1, clawB:1, snapA:snap(t, 20), snapB:snap(t, 20), eye:'happy', mouth:'open', z:abs(sin(t * 9)) * 10}},
+  drag:{label:'Main kerang', dur:5.2, at:2.7, how:'Ketuk atau lempar kerang: lobster mengejar, mengetuknya sampai terbuka, mengintip mutiaranya, lalu kaget saat kerangnya menutup.', f:t =>
+    t < 1 ? {shell:2, clawA:.12 + .3 * abs(sin(t * 10)), snapA:0, pitch:.05, ant:sin(t * 9) * .5}
+    : t < 3.2 ? {shell:1, pitch:.09 * ss(1, 1.6, t), clawA:.1 + .16 * ss(2.4, 3.1, t), clawB:.1, snapA:ss(2.4, 2.8, t), ant:.5 * sin(t * 5) - .3, curl:.12}
+    : t < 3.8 ? {shell:2, z:sin((t - 3.2) / .6 * PI) * 16, curl:sin((t - 3.2) / .6 * PI), pitch:-.16, clawA:.7, clawB:.7, snapA:1, snapB:1, ant:1.2}
+    : {shell:2, clawA:.85, clawB:.85, snapA:snap(t, 11), snapB:snap(t + .14, 11), pitch:-.08, eye:t > 4.2 ? 'happy' : 'open', ant:sin(t * 6) * .6}},
   load:{how:'Tekan dan tahan tombol kiri, lobster mengetuk-ngetukkan capit.', f:t => ({spin:t / 1.2, mouth:'flat', snapA:snap(t, TAU / .6), snapB:1 - snap(t, TAU / .6), clawA:.15, clawB:.15, ant:sin(t / 1.2 * TAU)})},
   scroll:{dur:1, at:.36, how:'Putar roda mouse, lobster melingkar dan berguling.', f:t => ({roll:t * TAU, curl:1, clawA:-.1, clawB:-.1, snapA:0, snapB:0, z:6})},
   croak:{how:'Tekan huruf apa saja, lobster mengatupkan capitnya.', f:t => ({say:1, clawA:.75, clawB:.8, snapA:snap(t, TAU / .3), snapB:snap(t, TAU / .3), pitch:-.06})},
@@ -194,9 +198,10 @@ const WAL = {
   left:{how:'Walrus menyambar ikan, lalu mengunyah.', f:t => ({tongue:tongueAt(t), gape:gapeAt(t), tx:88, ty:-84, nod:-.18 * gapeAt(t), ...(t > .5 && {eye:'happy', mouth:'chew', chew:sin(t * 13)})})},
   right:{dur:1.6, at:.5, how:'Walrus menegakkan badan dan melambaikan sirip.', f:t => { const e = clamp(min(t, 1.6 - t) * 4, 0, 1); return {pitch:-.2 * e, flA:e * (.9 + .2 * sin(t * 15)), eye:'happy', nod:.08 * e}; }},
   middle:{dur:.5, run:2, at:.12, how:'Walrus bertepuk sirip kegirangan.', f:t => ({pitch:-.24, flA:.85 + .22 * sin(t / .5 * TAU), flB:.85 - .22 * sin(t / .5 * TAU), z:abs(sin(t / .5 * PI)) * 7, nod:.05 + .06 * sin(t / .5 * TAU), eye:'happy', mouth:'open', tail:.5})},
-  drag:{label:'Main bola', dur:6.5, at:.35, how:'Ketuk atau lempar bola: walrus mengejar, menyundulnya makin tinggi, lalu memutarnya di ujung hidung.', f:t => {
-    if (t > 4.5) return {lotus:1, turn:t * 11, pitch:-.2, nod:-.1 + sin(t * 5) * .05, flA:.75 + .25 * sin(t * 14), flB:.75 - .25 * sin(t * 14), eye:'happy', mouth:'open', tail:.5}; // spins it on its nose
-    const n = Math.floor(t / .75), u = t / .75 % 1; return {lotus:1, toss:4 * u * (1 - u) * (14 + n * 9), turn:t * 5, pitch:-.12, nod:-.12 - .2 * max(0, 1 - min(u, 1 - u) * 6), z:max(0, 1 - min(u, 1 - u) * 6) * 5, tail:.3 + .3 * sin(t * 8.4)};
+  drag:{label:'Main bola', dur:6, at:3, how:'Ketuk atau lempar bola: walrus mengejar, menggiringnya dengan moncong, menyundulnya tiga kali, lalu menyeimbangkannya di hidung.', f:t => {
+    if (t > 4.8) { const e = min(1, (t - 4.8) * 4, (6 - t) * 4); return {flA:e * (.6 + .3 * sin(t * 17)), flB:e * (.6 - .3 * sin(t * 17)), nod:.1, eye:'happy', mouth:'open', tail:.4 * e}; } // claps for itself
+    const n = (t - .5) / .64, u = n % 1, hit = n > -.2 && n < 3.2 ? max(0, 1 - min(abs(u), abs(1 - u)) * 6) : 0, sway = n > 3 ? sin(t * 3.4) * .07 * (1 - ss(4.2, 4.8, t)) : 0;
+    return {lotus:1, toss:n > 0 && n < 3 ? 4 * u * (1 - u) * 50 : 0, turn:min(t, 2.4) * 2 + t * .7, pitch:-.1 + sway * .6, nod:.7 * max(0, 1 - t / .4) - .5 - .12 * hit + sway + .75 * ss(4.55, 4.8, t), z:hit * 4, flA:n > 3 ? .22 + sway * 2 : 0, flB:n > 3 ? .22 - sway * 2 : 0, tail:.2};
   }},
   load:{how:'Tekan dan tahan tombol kiri, walrus menunggu sambil menepuk es.', f:t => ({spin:t / 1.2, flA:.22 * abs(sin(t / 1.2 * TAU)), mouth:'flat', breath:sin(t / 1.2 * TAU)})},
   scroll:{dur:1.6, at:.7, how:'Putar roda mouse, walrus berguling di es.', f:t => ({flip:t / 1.6 * TAU, lie:.5, eye:'happy', kick:t * 8})},
@@ -209,6 +214,9 @@ const clipSet = extra => { const list = CLIPS.map(c => ({...c, ...extra[c.id]}))
 const SETS = {frog:clipSet({}), capy:clipSet(CAPY), lob:clipSet(LOB), wal:clipSet(WAL)};
 SETS.capy.by.wake = {id:'wake', dur:1.5, f:t => { // stretches with its rump in the air, then shakes its ears
   const a = sin(clamp(t / 1.05, 0, 1) * PI), b = clamp((t - 1) / .5, 0, 1); return {pitch:.2 * a, fore:a, nod:-.42 * a + sin(b * TAU * 2) * .1 * (1 - b), gape:.55 * a, ear:-.4 * a + sin(b * TAU * 3) * .6 * (1 - b), eye:a > .3 ? 'closed' : 'open', mouth:'flat'}; }};
+const push = (u, a = 0) => ss(a, .45, u) * (1 - ss(.45, .62, u)), after = u => ss(.45, .62, u) * (1 - ss(.75, 1, u));
+const TOUCH = {frog:{dur:.6, f:u => ({aR:.75 * push(u), pitch:.12 * push(u), eye:u > .6 ? 'happy' : 'open'})}, capy:{dur:.8, f:u => ({nod:.4 * push(u) - .16 * after(u), fore:.3 * push(u), ear:.4 * after(u), eye:u > .6 ? 'happy' : 'open'})},
+  lob:{dur:.7, f:u => ({clawA:.42 * push(u), snapA:u < .4 ? 1 : 0, curl:.12 + .5 * after(u), z:6 * after(u), ant:after(u)})}, wal:{dur:.7, f:u => ({nod:.3 * push(u) - .28 * after(u), pitch:.08 * push(u) - .06 * after(u), eye:u > .6 ? 'happy' : 'open', tail:.3 * after(u)})}};
 const clips = () => SETS[skin.kind].list, clip = id => SETS[skin.kind].by[id];
 
 const REST = {pitch:0, fore:0, sway:0, gz:0, z:0, sq:1, roll:0, fx:0, fy:.15, eye:'open', mouth:'smile', aL:0, aR:0, ext:0, throat:0, tongue:0, curl:0, wk:0, wa:0, sub:0, tilt:0, hx:0, hy:0, wink:0, gape:0, chew:0};
@@ -260,7 +268,7 @@ function ball(c, x, y, s, turn = x / 22) {
 function openShell(c, x, y, s) { // the lower half, its lining, and the lifted lid
   if (prop('openShell', c, x, y, s)) return;
   c.save(); c.translate(x, y - 2 * s); c.save(); c.translate(0, -14 * s); seashell(c, 0, 0, s); c.restore(); c.scale(s, s);
-  dot(c, 0, -5, 35, 13, '#fff'); dot(c, 0, -5, 31, 9.5, '#b9654a'); dot(c, 0, -5, 29.5, 8, '#ffb695'); dot(c, 0, -7, 25, 5.5, '#fff0ee'); c.restore();
+  dot(c, 0, -5, 35, 13, '#fff'); dot(c, 0, -5, 31, 9.5, '#b9654a'); dot(c, 0, -5, 29.5, 8, '#ffb695'); dot(c, 0, -7, 25, 5.5, '#fff0ee'); dot(c, 0, -10, 6, 6, '#fbf3df'); c.restore();
 }
 const toy = (c, x, y, s, turn) => ({frog:lotus, capy:duck, lob:seashell, wal:ball})[skin.kind](c, x, y, s, turn);
 function fly(c, x, y, t) {
@@ -272,14 +280,13 @@ function fly(c, x, y, t) {
 }
 
 /* What the cursor is depends on who is chasing it. */
-function food(c, x, y, t) {
-  if (prop({frog:'fly', capy:'melon', wal:'fish', lob:'worm'}[skin.kind], c, x, y, 1, t)) return;
-  if (skin.kind === 'frog') return fly(c, x, y, t);
-  c.save(); c.translate(x, y); c.lineCap = c.lineJoin = 'round';
-  if (skin.kind === 'capy') { // watermelon slice
-    c.rotate(-.25); const wedge = r => { c.beginPath(); c.arc(0, -8, r, .12, PI - .12); c.closePath(); };
-    wedge(20); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#2f9d55'; c.fill(); wedge(17); c.fillStyle = '#d9f5c0'; c.fill(); wedge(14.5); c.fillStyle = '#ff5a6b'; c.fill();
-    for (const [a, b] of [[-6,-2],[0,1],[6,-2]]) dot(c, a, b, 1.3, 2, '#3a1a1a');
+function food(c, x, y, t, s) {
+  if (skin.kind === 'frog' && !caught && !calm.matches) { x += (sin(t * 7.3) + sin(t * 12.1)) * 1.3 * s; y += (sin(t * 8.9) + sin(t * 5.3)) * 1.3 * s; } // hovers unsteadily
+  if (prop({frog:'fly', capy:'orange', wal:'fish', lob:'worm'}[skin.kind], c, x, y, s, t)) { if (skin.kind === 'frog') wings(c, x, y, s, t); return; }
+  c.save(); c.translate(x, y); c.scale(s, s); if (skin.kind === 'frog') { fly(c, 0, 0, t); return c.restore(); }
+  c.lineCap = c.lineJoin = 'round';
+  if (skin.kind === 'capy') { // mandarin
+    dot(c, 0, 0, 15.5, 14.5, '#fff'); dot(c, 7, -15, 9, 5, '#fff', -.4); dot(c, 0, 0, 12.5, 11.5, '#f58a1f'); dot(c, -4, -4, 4.5, 3, '#ffb45c', -.5); dot(c, 7, -15, 6.5, 2.8, '#3f8f3a', -.4); dot(c, 0, -11, 2, 1.6, '#5d6b2a');
   } else if (skin.kind === 'wal') { // small fish
     const w = calm.matches ? 0 : sin(t * 9) * .12; c.rotate(-.2 + w); const fish = new Path2D('M-9 0C-3-9 9-9 16 0C9 9-3 9-9 0ZM-7 0L-18-8C-15-2-15 2-18 8Z');
     c.lineWidth = 7; c.strokeStyle = '#fff'; c.stroke(fish); c.lineWidth = 2; c.strokeStyle = '#2d5f86'; c.stroke(fish); c.fillStyle = '#7fc0e6'; c.fill(fish); dot(c, 3, 3.6, 8, 2.4, '#dff2fb'); dot(c, 10, -1.8, 1.6, 1.8, '#15283a');
@@ -395,7 +402,6 @@ function frog(c, pose, k, back = false) {
   if (m && p.tongue > 0) for (const [w, col, r] of [[9, '#c23f63', 9.5], [6, '#ff7d9a', 8]]) {
     c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(end.x, end.y); c.stroke(); dot(c, end.x, end.y, r, r, col);
   }
-  if (p.lotus) lotus(c, 0, -96, 1.05);
   effects(c, p, 'KWOK!');
   c.restore();
   return p.tongue > 0 ? end : null;
@@ -577,10 +583,6 @@ function lob(c, pose, k) {
   if (p.mouth === 'open') { dot(c, 39, -31, 6, 5, '#141c33'); dot(c, 39, -29.5, 4, 2.6, '#ff7d95'); }
   else if (p.mouth === 'chew') dot(c, 39, -32, 4.5 - p.chew, 2.4 + p.chew, '#141c33');
   else { c.moveTo(33, -34); c.quadraticCurveTo(39, p.mouth === 'flat' ? -32 : -27, 45, -34); c.stroke(); }
-  if (p.juggle !== undefined) for (let i = 0; i < 3; i++) { // a cascade: thrown high one way, carried low back
-    const u = (p.juggle / 1.35 + i / 3) % 1, high = u < .6, v = high ? u / .6 : (u - .6) / .4, x = 70 + (high ? 1 : -1) * cos(v * PI) * 30, y = high ? -84 - 4 * v * (1 - v) * 62 : -84 + sin(v * PI) * 6;
-    dot(c, x, y, 13, 13, '#fff'); dot(c, x, y, 10.3, 10.3, '#8a6a9c'); dot(c, x, y, 9, 9, '#e6c3e2'); dot(c, x - 1, y - 1.2, 7, 7, '#fbeaf8'); dot(c, x - 3, y - 3.6, 2.6, 2, '#fff');
-  }
   const tip = p.hold ? new DOMPoint(32, -3).matrixTransform(m).matrixTransform(c.getTransform()).matrixTransform(base.inverse()) : null;
   c.restore();
   c.save(); c.translate(side * 30, 4 + p.low); effects(c, p, 'KLIK!'); c.restore();
@@ -593,7 +595,8 @@ function lob(c, pose, k) {
 const FRAG = `#version 300 es
 precision highp float; precision highp int;
 uniform vec4 A[72], B[72], C[72], bodyQ, bodyT, headQ, headT, view, look; uniform vec3 pal[13]; uniform vec2 zr; uniform int N, kind;
-out vec4 o; int L[72]; int n = 0; bool lid = false; const float EDGE = 3.;
+out vec4 o; int L[72]; int n = 0; bool lid = false;
+#define EDGE (kind == 7 ? 1.5 : kind > 5 ? 2. : 3.)
 vec3 rot(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 vec3 inv(vec4 q, vec3 v) { return rot(vec4(-q.xyz, q.w), v); }
 float prim(int i, vec3 p) {
@@ -658,6 +661,11 @@ void main() {
       if (kind == 3) col = mix(col, pal[5], .4 * exp(-(pow((x - 13.) / 6., 2.) + pow((hp.y - 1.) / 4.5, 2.))) * smoothstep(12., 18., sd));
     }
   }
+  if (kind == 6 && mat == 0) { vec3 q = lp * 1.5, e1 = vec3(.4, 0, 0); float f = noise(q); vec3 b = vec3(noise(q + e1), noise(q + e1.yxy), noise(q + e1.yyx)) - f; nor = normalize(nor + rot(fq, b - ln * dot(b, ln)) * .55); col *= .86 + .26 * noise(lp * .22); } // pores in the peel
+  if (kind == 7 && mat == 0) { float a = lp.x > -4.2 ? smoothstep(.1, .5, sin(abs(lp.z) * 2.5 - .5)) * smoothstep(-.5, 1.5, lp.y) : smoothstep(.0, .6, sin(lp.x * 2.3)); col = mix(lp.x > -4.2 ? col : mix(col, pal[1], .55), dark, a * .8); }
+  if (kind == 7 && mat == 2) col *= .75 + .5 * noise(lp * 5.);
+  if (kind == 8) { vec3 l = B[top].xyz - A[top].xyz; float h = clamp(dot(p - A[top].xyz, l) / max(dot(l, l), 1e-4), 0., 1.); col *= 1. - (mat == 0 ? .34 : .12) * pow(.5 + .5 * cos(12.5664 * h), 2.); col = mix(col, dark, .35 * smoothstep(.2, 1., nor.y)); } // rings
+  if (kind == 9 && mat < 2) { vec2 g = lp.xy * vec2(.62, .8); g.x += .5 * mod(floor(g.y), 2.); float a = length(fract(g) - vec2(.9, .5)); col *= mat == 0 ? .82 + .3 * smoothstep(.3, .75, a) : 1.; col = mix(col, dark, .85 * smoothstep(.5, 4.5, lp.y)); } // scales, dark back
   if (kind == 5) { vec3 q = normalize(lp); float a = atan(q.y, q.x) / 6.2832 * 6. + 6., i = mod(floor(a), 6.); col = mod(i, 2.) > .5 ? pal[3] : i < 1. ? pal[0] : i < 3. ? pal[1] : pal[2]; col = mix(pal[3], col, smoothstep(.2, .23, length(q.xy))); }
 
   /* light: a warm key from the upper left, sky above, colour from the ground below */
@@ -758,7 +766,6 @@ function frog3(c, pose, k) {
   const q = at(H, [0, -11, 30]), from = {x:q[0], y:-q[1]}, end = {x:from.x + (p.tx - from.x) * p.tongue, y:from.y + (p.ty - from.y) * p.tongue};
   c.save(); c.lineCap = 'round';
   if (p.tongue > 0) for (const [w, col, dx] of [[7, '#a93453', 0], [5.4, '#ef6a87', 0], [1.6, 'rgba(255,225,230,.75)', -1.2]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(from.x + dx, from.y); c.lineTo(end.x + dx, end.y); c.stroke(); dot(c, end.x + dx * 2, end.y + dx, w * .95, w * .95, col); }
-  if (p.lotus) { const h = at(H, [0, 21, 0]); c.save(); c.translate(h[0], -h[1]); c.rotate(p.roll); lotus(c, 0, 0, .95); c.restore(); }
   effects(c, p, 'KWOK!'); c.restore(); return {tip:p.tongue > 0 ? end : null};
 }
 
@@ -798,7 +805,7 @@ function capy3(c, pose, k) {
   }
   const [ox, oy] = lunge(p, at(H, [37, -4, 0])), high = clamp((p.z + oy) / 130, 0, .7); shade(c, ox, 1 + max(0, -oy), (66 - 18 * abs(sin(p.head))) * (1 - high), (20 + 14 * abs(sin(p.head))) * (1 - high), .42 * (1 - p.sub));
   c.save(); under(c, ox, 84, p.sub); c.translate(ox, -oy); const ok = solid(c, m, {pal:palette(k), kind:1, eye:eyes({...p, lid:max(.27, p.lid)}), pupil:1.5, mouth:g > .05 ? 1 : MOUTH[p.mouth] === 1 ? 0 : MOUTH[p.mouth], body:B, head:H}); c.restore(); if (!ok) return;
-  if (p.lotus) { const h = at(H, [7, 21, 0]); c.save(); c.translate(ox + h[0], -h[1] - oy); c.scale(n, 1); duck(c, 0, -4, .8); c.restore(); }
+  if (p.lotus) { const h = at(H, [7, 21, 0]); c.save(); c.translate(ox + h[0], -h[1] - oy); c.scale(n, 1); if (!p.live) duck(c, 0, -4, .85); c.restore(); hold = {x:ox + h[0], y:-h[1] - oy - 4}; }
   rings(c, ox, [[62, .8], [78, .35]], .15, p.sub);
   c.save(); c.translate(ox + at(H, [14, 0, 0])[0], -oy - 9 + p.low + p.lie * 12 - over * 4); effects(c, p, 'KUIII!'); c.restore(); return {tip:null};
 }
@@ -826,7 +833,7 @@ function wal3(c, pose, k) {
   for (const s of [-1, 1]) { const T = sub(R, [-68, 8, s * 5], qm(qy(s * .3), qz(-(p.tail * .55 + sin(p.kick + s) * .3 * over)))); m.ball(T, [-13, 0, s * 3], [17, 3.4, 8], 2, 4); }
   const [ox, oy] = lunge(p, at(H, [42, -9, 0])), high = clamp((p.z + oy) / 130, 0, .7); shade(c, ox - n * 8, 1 + max(0, -oy), 80 * (1 - high), 16 * (1 - high), .42 * (1 - p.sub));
   c.save(); under(c, ox, 96, p.sub); c.translate(ox, -oy); const ok = solid(c, m, {pal:palette(k), kind:3, eye:eyes(p), pupil:.95, mouth:g > .05 ? 1 : MOUTH[p.mouth], body:B, head:H}); c.restore(); if (!ok) return;
-  if (p.lotus) { const h = at(H, [40, 14, 0]); ball(c, ox + h[0], -h[1] - oy - (p.toss || 0), .8, p.turn); }
+  if (p.lotus) { const h = at(H, [47, 13, 0]); hold = {x:ox + h[0], y:-h[1] - oy - (p.toss || 0)}; if (!p.live) ball(c, hold.x, hold.y, .85, p.turn); }
   rings(c, ox, [[72, .8], [90, .35]], .15, p.sub);
   c.save(); c.translate(ox + at(H, [16, 0, 0])[0], -oy - 16 + p.low + p.lie * 12 + over * 8); effects(c, p, 'HOAR!'); c.restore(); return {tip:null};
 }
@@ -858,9 +865,6 @@ function lob3(c, pose, k) {
     const J = sub(K, [23, 5, 0], qz(open * .6)); m.limb([at(J, [0, 0, 0]), at(J, [12, 4, 0]), at(J, [24, -1, 0])], [6.4, 5, 2.6], 0, 2); m.limb([at(J, [19, 1.6, 0]), at(J, [24.4, -1.2, 0])], [3.8, 2.8], 5, 2.5);
     if (near && p.hold) { const h = at(K, [41, 2, 0]); tip = {x:h[0], y:-h[1]}; }
   }
-  if (p.juggle !== undefined) for (let i = 0; i < 3; i++) { // a cascade: thrown high one way, carried low back
-    const u = (p.juggle / 1.35 + i / 3) % 1, high = u < .6, v = high ? u / .6 : (u - .6) / .4; m.ball(R, [82, high ? 92 + 4 * v * (1 - v) * 62 : 92 - sin(v * PI) * 6, (high ? 1 : -1) * cos(v * PI) * 26 * n], [9, 9, 9], 9, .3);
-  }
   const g = p.mouth === 'open' ? 1 : p.mouth === 'chew' ? .5 + .3 * p.chew : 0; if (g) m.ball(R, [50, 32, 0], [5, 4 * g, 5], 7, .5);
   shade(c, 0, 1, 66 * (1 - p.z / 160), 17 * (1 - p.z / 160), .4);
   if (!solid(c, m, {pal:palette(k), kind:2, eye:eyes(p), pupil:.8, body:R, head:H})) return;
@@ -872,20 +876,34 @@ const PROPS = {
   lotus:{pal:['#ff8db4', '#ffc2d6', '#ffd34d', '#d9527f'], make(m, f) { for (const [n, r, y, tilt, col] of [[8, 15, 13, 1.25, 0], [7, 10, 14, .8, 0], [5, 5, 15, .4, 1]]) for (let i = 0; i < n; i++) { const g = sub(sub(f, [0, 0, 0], qy(i / n * TAU + r)), [0, 3, 0], qx(tilt)); m.ball(g, [0, y, 2], [6.5, 14, 2.4], col, .7); } m.ball(f, [0, 10, 0], [6, 6, 6], 2, 1); }},
   duck:{pal:['#ffd21f', '#ffe679', '#ff8a1f', '#f2b90f'], shine:.25, make(m, f) { const b = sub(f, [0, 0, 0], qy(-.5)); m.ball(b, [-2, 9, 0], [27, 17, 18], 0, 4); m.ball(b, [-24, 19, 0], [9, 6, 8], 0, 12, qz(-.6)); m.ball(b, [14, 34, 0], [15, 14.5, 14], 0, 6); m.ball(b, [29, 31, 0], [9, 3, 7], 2, 1.2, qz(-.08)); m.ball(b, [28, 28, 0], [7, 2, 5], 2, 1); for (const s of [-1, 1]) { m.ball(b, [-5, 13, s * 15], [16, 9, 5], 3, 2, qz(-.2)); m.ball(b, [20, 38, s * 11], [3.3, 3.8, 3.3], 6, .4, qy(s > 0 ? .5 : PI - .5)); } }},
   seashell:{pal:['#ffb48c', '#ffe3d0', '#f08a66', '#e07a58'], shine:.4, make(m, f) { fan(m, f); }},
-  openShell:{pal:['#ffb48c', '#fff0ee', '#f08a66', '#e07a58'], shine:.5, make(m, f) { fan(m, sub(f, [0, 8, -10], qx(-.1))); m.ball(f, [0, 5, 4], [31, 7, 18], 0, 2); m.ball(f, [0, 11, 4], [27, 5, 15], 1, -1.5); m.ball(f, [0, 6, 4], [25, 3, 13], 1, 1); }},
-  ball:{pal:['#ff5a4c', '#ffd145', '#3f8ef0', '#fffdf4'], shine:.7, make(m, f, turn) { const b = sub(f, [0, 15, 0], qm(qz(-turn), qx(.35))); m.ball(b, [0, 0, 0], [22, 22, 22], 10, .1); }, beach:1},
-  fly:{pal:['#26343a', '#bfe2f2', '#c5281f', '#26343a'], shine:.8, make(m, f, t) { const w = calm.matches ? .5 : .55 * sin(t * 45); m.ball(f, [0, -2, 0], [5, 6.5, 5], 0, 1); m.ball(f, [0, 5, 2], [4.4, 4, 4], 0, 1); for (const s of [-1, 1]) { m.ball(f, [s * 3, 6, 4], [2.6, 3, 2.6], 2, .4); m.ball(sub(f, [s * 2, 3, -2], qz(s * (.3 + w))), [s * 8, 0, 0], [8, 1, 4.4], 1, .3); } }},
-  melon:{pal:['#ff4a5c', '#e9f7d0', '#2a9150', '#2a1414'], shine:.35, make(m, f) { const b = sub(f, [0, 8, 0], qm(qz(.25), qy(.45))); m.ball(b, [0, 0, 0], [20, 20, 6], 2, .1); m.ball(b, [0, 0, 0], [17.6, 17.6, 6.6], 1, .2); m.ball(b, [0, 0, 0], [15.4, 15.4, 7.2], 0, .2); m.ball(b, [0, 26, 0], [60, 26, 60], 0, -1); for (const [x, y] of [[-7, -4], [0, -9], [7, -4], [-2, -3]]) m.ball(b, [x, y, 6.2], [1.3, 2, 1], 3, .2); }},
-  fish:{pal:['#7fb6d6', '#eaf6fb', '#5b93b8', '#2c5a78'], shine:.9, make(m, f, t) { const w = calm.matches ? 0 : sin(t * 9) * .3, b = sub(f, [0, 0, 0], qm(qz(.2), qy(-.35 + w * .4))); m.ball(b, [3, 0, 0], [13.5, 6.5, 4.2], 0, 1); m.ball(b, [4, -2.6, 0], [11, 4.4, 4], 1, 3); const T = sub(b, [-10, 0, 0], qy(w)); for (const s of [-1, 1]) m.ball(T, [-5, s * 4, 0], [7, 2.6, 1], 2, 1.2, qz(s * -.7)); m.ball(b, [1, 6, 0], [5, 3, .9], 2, 1.5); for (const s of [-1, 1]) m.ball(b, [11, 1.6, s * 2.8], [1.9, 1.9, 1.5], 6, .2, qy(s > 0 ? 0 : PI)); }},
-  worm:{pal:['#f0788f', '#ffb3c0', '#d95a75', '#8a2c42'], shine:.7, make(m, f, t) { const w = calm.matches ? 0 : t * 7, pts = Array.from({length:9}, (_, i) => at(f, [-15 + i * 3.8, sin(i * 1.05 + w * .6) * 4.4, cos(i * .9 + w * .4) * 3])); m.limb(pts, pts.map((_, i) => 2.6 + 1.2 * sin(min(1, i / 7) * PI * .8) + (i % 2) * .35), 0, .6); m.limb(pts.slice(5, 7), [4.3, 4.3], 1, 1); }},
+  openShell:{pal:['#ffb48c', '#fff0ee', '#f08a66', '#e07a58'], shine:.5, make(m, f) { fan(m, sub(f, [0, 8, -10], qx(-.1))); m.ball(f, [0, 5, 4], [31, 7, 18], 0, 2); m.ball(f, [0, 11, 4], [27, 5, 15], 1, -1.5); m.ball(f, [0, 6, 4], [25, 3, 13], 1, 1); m.ball(f, [0, 12, 9], [6.5, 6.5, 6.5], 9, .3); }},
+  ball:{pal:['#ff5a4c', '#ffd145', '#3f8ef0', '#fffdf4'], shine:.7, make(m, f, turn) { const b = sub(f, [0, 15, 0], qm(qz(-turn), qx(.35))); m.ball(b, [0, 0, 0], [22, 22, 22], 10, .1); }, kind:5},
+  /* A housefly seen from above and the side: striped thorax, banded abdomen, big red eyes, six jointed legs. Its clear wings are drawn by wings(). */
+  fly:{pal:['#7b7f7c', '#c9b98f', '#8e2a1c', '#191b1c'], shine:.55, kind:7, make(m, f, t) { const b = flyAt(f, t); m.ball(b, [0, 0, 0], [5, 4.3, 4.4], 0, 1.2); m.ball(b, [-7.4, -.9, 0], [6, 4, 4.5], 0, .8, qz(.12)); m.ball(b, [5.6, -.5, 0], [2, 2.7, 3.2], 3, .6); m.ball(b, [7.4, -1.6, 0], [1, 1.5, 1.2], 1, .6);
+    for (const s of [-1, 1]) { m.ball(b, [6, .5, s * 2.3], [2.1, 2.7, 1.9], 2, .15); [[3, 5.5, 9], [0, -.5, 0], [-2.5, -7, -11]].forEach(([x, knee, toe], i) => { const w = calm.matches ? 0 : sin(t * 9 + i * 2 + s) * .5; m.limb([at(b, [x, -2.6, s * 2.6]), at(b, [knee, -1.6 + w, s * 7.6]), at(b, [toe, -7 + w, s * 9.4]), at(b, [toe * 1.15 - 1, -8.4 + w, s * 10.4])], [.75, .55, .4, .3], 3, .3); }); } }},
+  orange:{pal:['#f2780c', '#ffd9a0', '#2f7d2c', '#6a5a2a'], shine:.45, kind:6, make(m, f) { const b = sub(f, [0, 0, 0], qm(qz(-.16), qx(.22))); m.ball(b, [0, 0, 0], [13, 11.8, 13], 0, 1); m.ball(b, [0, 13.2, 0], [4, 2.6, 4], 0, -3); m.ball(b, [0, 11, 0], [2, .8, 2], 2, .5); m.limb([at(b, [0, 10.6, 0]), at(b, [.5, 14.4, 0])], [.9, .75], 3, .4); const l = sub(b, [1, 13, 1], qm(qy(-.35), qm(qz(.32), qx(.75)))); m.ball(l, [6.6, 0, 0], [7, 1.7, 3.6], 2, .3); m.ball(l, [11.5, .1, 0], [3.4, 1.2, 1.8], 2, 1.2); }},
+  fish:{pal:['#9fc3d4', '#eef6f8', '#6f97ab', '#1f4a63'], shine:.9, kind:9, make(m, f, t) { const w = calm.matches ? 0 : sin(t * 9) * .3, b = sub(f, [0, 0, 0], qm(qz(.2), qy(-.35 + w * .4))); m.ball(b, [3, 0, 0], [13.5, 6.5, 4.2], 0, 1); m.ball(b, [4, -2.6, 0], [11, 4.4, 4], 1, 3); const T = sub(b, [-10, 0, 0], qy(w)); for (const s of [-1, 1]) m.ball(T, [-5, s * 4, 0], [7, 2.8, 1.7], 2, 1.2, qz(s * -.7)); m.ball(b, [1, 6, 0], [5, 3, 1.7], 2, 1.5); for (const s of [-1, 1]) m.ball(b, [11, 1.6, s * 2.8], [1.9, 1.9, 1.5], 6, .2, qy(s > 0 ? 0 : PI)); }},
+  worm:{pal:['#c9727a', '#e39a94', '#b0606a', '#6e2f3c'], shine:.75, kind:8, make(m, f, t) { const w = calm.matches ? 0 : t * 5, n = 13, pts = Array.from({length:n}, (_, i) => at(f, [-17 + i * 2.8, sin(i * .72 + w * .6) * 5, cos(i * .62 + w * .4) * 3.4])), rs = pts.map((_, i) => .7 + 2.3 * min(1, i / 4, (n - 1 - i) / 2.5 + .25) + .25 * sin(i * .9 - w)); m.limb(pts, rs, 0, .8); m.limb(pts.slice(8, 11), rs.slice(8, 11).map(q => q + .4), 1, .8); }},
 };
 function fan(m, f) { const b = sub(f, [0, 2, 0], qx(-.12)); for (let i = -4; i <= 4; i++) { const a = i * .27; m.limb([at(b, [0, 0, 0]), at(b, [sin(a) * 27, cos(a) * 28 - 1, 3 - abs(i) * .5])], [2.6, 5], i % 2 ? 1 : 0, 2.2); } m.ball(b, [0, 0, 1], [9, 4, 5], 2, 2); }
+const flyAt = (f, t) => sub(f, [0, 0, 0], qm(qz(.3 + (calm.matches ? 0 : sin(t * 3.1) * .12)), qm(qx(.75), qy(.5 + (calm.matches ? 0 : sin(t * 2.3) * .25)))));
+/* Clear, veined wings over the solid body; while they beat, fainter copies blur the stroke. */
+function wings(c, x, y, s, t) {
+  const b = flyAt(frame(qx(.25)), t), beat = calm.matches ? [.1] : [-.5, .75, .1 + .3 * sin(t * 45)];
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = c.lineCap = 'round';
+  beat.forEach((a, i) => { const main = i === beat.length - 1; for (const n of [-1, 1]) {
+    const pt = (l, w) => { const [px, py] = at(b, [1 - l * .78 - w * .6, 3.2 + sin(a) * l * .55, n * (2 + l * .62 - w * .8)]); return [px, -py]; }, line = (...v) => { c.beginPath(); c.moveTo(...pt(...v[0])); for (let j = 1; j < v.length; j += 2) c.quadraticCurveTo(...pt(...v[j]), ...pt(...v[j + 1])); };
+    line([0, 0], [8, -4.5], [15, -2.4], [18.5, .5], [15, 3.6], [8, 6.6], [0, 0]); c.fillStyle = main ? 'rgba(214,230,238,.5)' : 'rgba(214,230,238,.2)'; c.fill(); if (!main) continue;
+    c.lineWidth = .55; c.strokeStyle = 'rgba(58,52,44,.6)'; c.stroke(); c.lineWidth = .35; for (const v of [[[1, 0], [8, -2.2], [16, -1]], [[1, 0], [8, .2], [16.4, 1.2]], [[1, 0], [7, 2.4], [12.6, 4.2]], [[9, -1.4], [9.4, .4], [9, 2.7]]]) { line(...v); c.stroke(); }
+  } }); c.restore();
+}
 /* True when the 3D version was drawn. */
 function prop(name, c, x, y, s, t = 0) {
   const o = PROPS[name], m = model(); if (!gl3()) return false; o.make(m, frame(qx(.25)), t);
   o.lin ??= [...o.pal, '#ff9fbf', '#ff9fbf', '#101014', '#5a1226', '#ff7d95', '#fbf3df', '#1a1410'].map(linear).concat([[o.shine ?? .3, 0, 0]]);
-  c.save(); c.translate(x, y); c.scale(s, s); const ok = solid(c, m, {pal:o.lin, kind:o.beach ? 5 : 4, pupil:1.2, body:frame(m.list[0].slice(4, 8), m.list[0].slice(0, 3))}); c.restore(); return ok;
+  c.save(); c.translate(x, y); c.scale(s, s); const ok = solid(c, m, {pal:o.lin, kind:o.kind ?? 4, pupil:1.2, body:frame(m.list[0].slice(4, 8), m.list[0].slice(0, 3))}); c.restore(); return ok;
 }
+let hold = null; // where the toy sits on the nose or head, in the animal's units
 const SOLID = {frog:frog3, capy:capy3, lob:lob3, wal:wal3};
 const DRAW = {frog, capy, lob, wal}, creature = (c, p, k, back) => { const r = gl3() && SOLID[k.kind](c, p, k, back); return r ? r.tip : DRAW[k.kind](c, p, k, back); };
 
@@ -897,7 +915,8 @@ function fit(cv, w = cv.clientWidth, h = cv.clientHeight) {
 }
 /* One clip frame in a cell of 184 x 177 units. */
 function cell(c, x, y, w, cl, t) { const s = w / 184; c.save(); c.translate(x + w / 2, y + 158 * s); c.scale(s, s); const fitTo = {lob:.84, wal:.84}[skin.kind] ?? 1; c.scale(fitTo, fitTo); c.translate({frog:0, capy:-12, lob:-12, wal:-2}[skin.kind], 0); const p = cl.f(t);
-  if (p.raft) { dot(c, 0, 5, 58, 14, '#2f7d4a'); dot(c, 0, 2, 55, 12, '#6dbb62'); if (p.raft < 2) lotus(c, 0, 0, 1.35); }
+  if (p.raft) { dot(c, 0, 5, 58, 14, '#2f7d4a'); dot(c, 0, 2, 55, 12, '#6dbb62'); lotus(c, 0, 0, 1.35); }
+  if (p.shell) (p.shell < 2 ? openShell : seashell)(c, 88, 2, .8);
   creature(c, p, skin); c.restore(); }
 function face(cv, k) { const c = fit(cv, 44, 44); const [x, y, z] = {frog:[22, 45, .38], capy:[3, 54, .43], lob:[9, 41, .39], wal:[4, 50, .44]}[k.kind]; c.translate(x, y); c.scale(z, z); creature(c, {}, k); }
 
@@ -933,7 +952,6 @@ const SFX = {
   toy() { const k = skin.kind; if (k === 'capy') { tone('square', 720, 430, .1, .06); tone('square', 700, 400, .14, .06, .14); } else if (k === 'lob') { tone('square', 1500, 500, .04, .08); tone('square', 1500, 500, .04, .08, .1); } else tone('sine', 260, 880, .2, .13); },
   win() { [523, 659, 784].forEach((n, i) => tone('triangle', n, n, .14, .1, i * .09)); },
   bounce(v) { tone('sine', 130 + v * .4, 300 + v * .6, .1, min(.14, v / 2200)); },
-  pearl(n) { tone('sine', [1175, 1397, 1760][n % 3], [1175, 1397, 1760][n % 3], .1, .05); },
   drag() { tone('triangle', 330, 440, .15, .1); },
   load() { tone('sine', 500, 500, .08, .08); },
   scroll() { tone('sine', 220, 440, .3, .1); },
@@ -974,9 +992,10 @@ function paint() {
 const HORIZON = {frog:.3, capy:.31, lob:.33, wal:.3};
 const floorTop = () => overlay ? 70 * zoom : H * HORIZON[skin.kind] + 26, depth = y => overlay ? 1 : .84 + .32 * clamp((y - floorTop()) / (H - floorTop()), 0, 1);
 const shore = x => skin.kind === 'frog' ? H * (.61 + .032 * sin(x / W * 4.2 + .8)) : H * (.55 + .028 * sin(x / W * 3.7 + 2));
+const big = y => depth(y) * size() * .9; // toys grow with the animal
 const pads = () => [[.13, .8, 118], [.5, .73, 84], [.9, .77, 128], [.31, .7, 58], [.7, .69, 62]].map(([x, y, r]) => ({x:x * W, y:y * H, r:r * clamp(W / 1300, .52, 1.15)}));
 const within = (q, x, y, pad = 0) => hypot((x - q.x) / (q.r + pad), (y - q.y) / (q.r * .36 + pad * .7)); // below 1 is inside
-const perches = () => overlay ? [] : lily.held || game?.phase === 'chase' ? pads() : [...pads(), {x:lily.x, y:lily.y, r:40 * depth(lily.y)}];
+const perches = () => overlay ? [] : lily.held || game && game.phase !== 'play' ? pads() : [...pads(), {x:lily.x, y:lily.y, r:40 * big(lily.y)}];
 const wet = (x, y) => overlay ? false : skin.kind === 'capy' || skin.kind === 'wal' ? y < shore(x) - 4 : skin.kind === 'frog' && y > shore(x) + 6 && !perches().some(q => within(q, x, y) < .92);
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches; };
 
@@ -1112,8 +1131,8 @@ function ambient(c, t) {
 const size = () => (innerWidth < 720 ? .68 : overlay ? .78 : .92) * ({lob:.95, wal:1.05}[skin.kind] ?? 1) * zoom, pick = a => a[Math.random() * a.length | 0], rnd = (a, b) => a + Math.random() * (b - a);
 let W = innerWidth, H = innerHeight, S = size();
 const f = {x:W * .42, y:H * .55, vx:0, vy:0, fx:0, fy:.2, gait:'', hop:null, ph:0, walkTo:180, back:false, side:1, dir:1, reverse:false, wet:false, sit:0, last:-1, up:0, head:.42, aim:.42, vel:{}};
-const ptr = {x:W * .42 + 60, y:H * .55 - 90, ui:false}, lily = {x:W * .74, y:H * .55, held:false, z:0, vx:0, vy:0, vz:0, face:1, clap:0, say:0, from:null, at:0};
-let game = null, trail = [], bits = []; // game: {phase:'chase' | 'play', t, dodge}
+const ptr = {x:W * .42 + 60, y:H * .55 - 90, ui:false}, lily = {x:W * .74, y:H * .55, held:false, z:0, vx:0, vy:0, vz:0, face:1, clap:0, say:0, tilt:0, vt:0, turn:0, dx:0, dy:0, from:null, at:0};
+let game = null; // {phase:'chase' | 'touch' | 'play', t, pt: time in this phase, left: pushes to go}
 let act = null, demo = null, fidget = null, fidgetIn = 1.5, idle = 0, spin = 0, spinTo = 0, wheelAt = 0, caught = 0, holding = 0, ripples = [], drops = [], turns = [], seg = null, from = {...ptr};
 const cur = {...REST}, vel = {sq:0, hx:0, hy:0}, reach = () => skin.kind === 'frog' ? 380 : 170 * max(1, zoom);
 let P = cur;
@@ -1123,68 +1142,61 @@ const splash = n => { // water droplets, bits of grass, or a puff of sand
   const on = ground(), k = {water:1, land:.55, sand:.6, pad:0, snow:.7}[on]; ring(1);
   if (!calm.matches && !overlay) for (let i = 0; i < n * k; i++) drops.push({x:f.x + rnd(-14, 14), y:f.y, z:0, vx:rnd(-90, 90) * k, vz:rnd(110, 240) * k, on});
 };
-const confetti = (x, y, n, cols) => { if (!calm.matches) for (let i = 0; i < n; i++) bits.push({x, y, vx:rnd(-190, 190), vy:rnd(-300, -90), r:rnd(-8, 8), t:0, col:pick(cols)}); };
-const COLS = {frog:['#ff9fbf', '#ffc6da', '#ffd34d'], capy:['#ffd93b', '#fff3b0', '#ff9a3d'], lob:['#fdf3fb', '#e8cfe6', '#9fdce0'], wal:['#ff6f61', '#ffd145', '#4f9df5']};
-const busy = () => game?.phase === 'play' && skin.kind !== 'capy'; // plays on the spot instead of walking
-/* Tap or throw the toy: it bolts, dodges twice, gets caught, and then the animal plays with it. */
+const busy = () => game && game.phase !== 'chase', carried = () => game?.phase === 'play' && P.lotus; // busy: stays where it is
+const gameClip = () => game.phase === 'touch' ? {dur:9, f:t => TOUCH[skin.kind].f(min(1, t / TOUCH[skin.kind].dur))} : clip('drag');
+/* A tap flicks the toy and a throw really throws it. The animal runs after it, pushes it along a few times, and then plays with it its own way. */
 function launch(vx, vy) {
   endGame(); act = demo = fidget = null; clearTimeout(holding); idle = 0;
-  if (vx === undefined) { const a = Math.atan2((lily.y - f.y) * .5, lily.x - f.x) + rnd(-.4, .4), side = lily.x + cos(a) * 330 < 90 || lily.x + cos(a) * 330 > W - 90 ? -1 : 1; vx = cos(a) * 560 * side; vy = sin(a) * 260; }
-  Object.assign(lily, {vx, vy, vz:330, held:false}); game = {phase:'chase', t:0, dodge:2, rest:.5}; SFX.toy(); lily.say = skin.kind === 'capy' ? .8 : 0;
+  if (vx === undefined) { const way = lily.x < 260 ? 1 : lily.x > W - 260 ? -1 : Math.sign(lily.x - f.x) || 1; vx = way * rnd(260, 340); vy = rnd(-60, 60); }
+  Object.assign(lily, {vx, vy, vz:skin.kind === 'frog' ? 150 : 270, held:false}); game = {phase:'chase', t:0, pt:0, left:{frog:1, capy:2, lob:1, wal:3}[skin.kind]}; SFX.toy(); squeak();
 }
-function endGame(fling = 0) {
-  if (game?.phase === 'play' && skin.kind !== 'frog') { if (skin.kind !== 'lob') lily.x = clamp(f.x + f.side * 80 * S, 70, W - 70); lily.y = clamp(f.y + 6, floorTop(), H - 20); lily.z = fling && 70; lily.vx = f.side * fling; lily.vz = fling; lily.vy = 0; }
-  game = null; demo = null; trail = [];
-}
+const squeak = () => { if (skin.kind === 'capy') lily.say = .7; };
+const phase = name => { game.phase = name; game.pt = 0; };
+function endGame() { game = null; demo = null; }
+/* The strip of ground, water or window where the toy may lie. */
+const yard = x => { const kind = skin.kind, end = overlay ? H - 24 : $('#moves').getBoundingClientRect().top - 16, lo = overlay ? floorTop() + 40 * zoom : {frog:shore(x) + 36, capy:floorTop() + 24, lob:floorTop() + 40, wal:shore(x) + 50}[kind]; return [lo, max(lo + 20, kind === 'capy' && !overlay ? shore(x) - 22 : end)]; };
 function toyStep(dt) {
-  const kind = skin.kind, chase = game?.phase === 'chase';
+  if (!toys) return;
+  const kind = skin.kind, k = big(lily.y);
   lily.say = max(0, lily.say - dt); lily.clap = max(0, lily.clap - dt * 5);
-  bits = bits.filter(b => { b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; return (b.t += dt) < 1.3; });
-  if (game) { game.t += dt; idle = 0; }
-  if (lily.held) return;
-  /* motion: slides, skips or bounces inside the part of the scene where the toy belongs */
-  if (!(game?.phase === 'play')) {
-    const drag = Math.exp(-dt * (kind === 'wal' ? .9 : 1.5)); lily.vx *= drag; lily.vy *= drag; lily.x += lily.vx * dt; lily.y += lily.vy * dt;
-    if (lily.x < 90 && lily.vx < 0 || lily.x > W - 90 && lily.vx > 0) lily.vx *= -.85; lily.x = clamp(lily.x, 50, W - 50);
-    if (lily.z > 0 || lily.vz > 0) { lily.vz -= 1000 * dt; lily.z += lily.vz * dt; if (lily.z <= 0) { lily.z = 0; const up = -lily.vz * {wal:.74, frog:.45, capy:.3, lob:.35}[kind]; lily.vz = up > 60 ? up : 0; if (wet(lily.x, lily.y) || kind === 'frog') ripples.push({x:lily.x, y:lily.y, t:0, k:.8}); if (up > 60 && kind === 'wal') SFX.bounce(up); } }
+  lily.vt += ((lily.held ? clamp(lily.vx * .0006, -.4, .4) : 0) - lily.tilt) * 190 * dt; lily.vt *= Math.exp(-dt * 4.5); lily.tilt = calm.matches || kind === 'wal' ? 0 : clamp(lily.tilt + lily.vt * dt, -.6, .6); // rocks and settles
+  if (game) { game.t += dt; game.pt += dt; idle = 0; }
+  if (lily.held) { const e = Math.exp(-dt * 6); lily.vx *= e; lily.vy *= e; return; }
+  if (!carried()) {
+    const air = lily.z > 0 || lily.vz > 0, e = Math.exp(-dt * (air ? .3 : {wal:.8, frog:1.3, capy:2.6, lob:3}[kind])); lily.vx *= e; lily.vy *= e; lily.x += lily.vx * dt; lily.y += lily.vy * dt; lily.turn += lily.vx * dt / (22 * k);
+    if (lily.x < 60 && lily.vx < 0 || lily.x > W - 60 && lily.vx > 0) { lily.vx *= -.6; lily.vt += lily.vx * .01; } lily.x = clamp(lily.x, 50, W - 50);
+    if (air) {
+      lily.vz -= 1000 * dt; lily.z += lily.vz * dt;
+      if (lily.z <= 0) { const up = -lily.vz * {wal:.68, frog:.2, capy:.34, lob:.3}[kind]; lily.z = 0; lily.vz = up > 50 ? up : 0; lily.vt += clamp(lily.vx, -200, 200) * .015 + (up > 50 ? 1.5 * lily.face : 0); if (wet(lily.x, lily.y) || kind === 'frog' && !overlay) ripples.push({x:lily.x, y:lily.y, t:0, k:.8}); if (up > 50) kind === 'wal' ? SFX.bounce(up) : squeak(); }
+    }
     if (calm.matches) lily.z = lily.vz = 0;
     if (abs(lily.vx) > 25) lily.face = Math.sign(lily.vx);
-    if (chase) {
-      const end = $('#moves').getBoundingClientRect().top - 16, lo = {frog:shore(lily.x) + 36, capy:floorTop() + 24, lob:floorTop() + 40, wal:shore(lily.x) + 50}[kind], hi = max(lo + 20, kind === 'capy' ? shore(lily.x) - 22 : end);
-      lily.y += (clamp(lily.y, lo, hi) - lily.y) * min(1, dt * 7);
-    }
+    if (game || overlay) { const [lo, hi] = yard(lily.x); lily.y += (clamp(lily.y, lo, hi) - lily.y) * min(1, dt * 7); }
   }
-  if (chase) {
-    const side = Math.sign(lily.x - f.x) || 1, off = kind === 'frog' ? 0 : 74 * S, to = {x:clamp(lily.x - side * off, 62, W - 62), y:clamp(lily.y + (kind === 'frog' ? 0 : 8), floorTop(), H - 12)}, d = hypot(to.x - f.x, to.y - f.y);
-    demo = {id:'move', ...to};
-    if (game.t > 9) game.dodge = 0;
-    game.rest -= dt;
-    if (kind === 'lob' && lily.z === 0 && hypot(lily.vx, lily.vy) > 70) { lily.vz = 150; lily.clap = 1; } // claps itself along like a scallop
-    if (game.dodge > 0 && game.rest < 0 && d < 120) { // slips away at the last moment
-      game.dodge--; game.rest = .7; const a = rnd(-.5, .5), way = lily.x + side * 260 < 90 || lily.x + side * 260 > W - 90 ? -side : side;
-      Object.assign(lily, {vx:way * cos(a) * 620, vy:sin(a) * 330, vz:way === side ? 260 : 430}); SFX.toy(); if (kind === 'capy') lily.say = .8;
-    } else if (!game.dodge && game.rest < .15 && d < 44 || game.t > 15) {
-      game = {phase:'play', t:0}; demo = null; f.hop = null; f.sit = 0; f.gait = ''; f.side = side; lily.z = lily.vz = 0; confetti(lily.x, lily.y - 30, 14, COLS[kind]); SFX.win();
+  if (!game) return;
+  const before = game.pt - dt, at = t => before < t && game.pt >= t;
+  if (game.phase === 'chase') {
+    const way = Math.sign(lily.x - f.x) || 1, off = kind === 'frog' ? (game.left ? 66 * S : 0) : {capy:80, lob:100, wal:92}[kind] * S + 20 * k; // nose against the toy
+    const to = {x:clamp(lily.x - way * off, 62, W - 62), y:clamp(lily.y + (kind === 'frog' ? 0 : -3), floorTop(), H - 12)}, d = hypot(to.x - f.x, to.y - f.y);
+    demo = {id:'move', ...to, face:kind !== 'frog' && abs(lily.x - f.x) < 200 * S ? way : 0}; // close by it keeps facing the toy, even when stepping back
+    if (kind === 'lob' && lily.z === 0 && hypot(lily.vx, lily.vy) > 110) { lily.vz = 150; lily.clap = 1; } // claps itself along like a scallop
+    if (game.pt > .25 && !f.hop && lily.z < 4 && (d < 24 && (kind === 'frog' || kind === 'capy' || f.dir * way > .7) && hypot(lily.vx, lily.vy) < 130 || game.t > 18)) {
+      f.side = way; f.gait = ''; demo = null; phase(game.left && game.t < 14 ? 'touch' : 'play'); f.sit = 0;
+      if (game.phase === 'play') { game.from = {x:lily.x, y:lily.y}; game.turn = lily.turn; lily.z = lily.vz = lily.vx = lily.vy = 0; lily.vt += way * 2; SFX.win(); }
     }
-  } else if (game) {
-    const t = game.t;
-    if (kind === 'frog') { // surfs: the frog and its flower are one body
-      const lo = shore(lily.x) + 40, hi = max(lo + 20, $('#moves').getBoundingClientRect().top - 20);
-      if (t < 3.9) { game.way ??= lily.x < W / 2 ? 1 : -1; if (lily.x < 130) game.way = 1; if (lily.x > W - 130) game.way = -1; lily.vx += (game.way * 270 - lily.vx) * min(1, dt * 2.5); lily.vy = cos(t * 2.4) * 70; } else { lily.vx *= Math.exp(-dt * 3); lily.vy = 0; }
-      lily.x = clamp(lily.x + lily.vx * dt, 60, W - 60); lily.y += lily.vy * dt; lily.y += (clamp(lily.y, lo, hi) - lily.y) * min(1, dt * 7);
-      const k = min(1, dt * 14); f.x += (lily.x - f.x) * k; f.y += (lily.y - f.y) * k; f.wet = false;
-      if ((game.wake = (game.wake ?? 0) - dt) < 0 && t < 4.8) { game.wake = .13; ripples.push({x:lily.x - Math.sign(lily.vx) * 26, y:lily.y + 4, t:0, k:.7}); }
-      if (t > 4.4 && !game.pop) { game.pop = 1; confetti(lily.x, lily.y - 90, 26, COLS.frog); SFX.win(); }
-    } else if (kind === 'capy') { // leads the parade round in a loop
-      game.x ??= clamp(f.x, 260, W - 260); game.y ??= f.y;
-      game.dir ??= f.side; const b = t * 1.05; demo = {id:'walk', x:clamp(game.x + game.dir * sin(b) * min(230, W * .3), 70, W - 70), y:clamp(game.y + (1 - cos(b)) * 26, floorTop() + 20, H - 30)};
-      const l = trail.at(-1); if (!l || hypot(l.x - f.x, l.y - f.y) > 3) trail.push({x:f.x, y:f.y}); if (trail.length > 140) trail.shift();
-    } else if (kind === 'wal' && t < 4.5) { const n = Math.floor(t / .75); if (n !== game.n) { game.n = n; if (n) SFX.bounce(150 + n * 60); } }
-    else if (kind === 'lob') { const n = Math.floor(t / .45); if (n !== game.n && t < 4.8) { game.n = n; SFX.pearl(n); } }
-    const over = {frog:6, capy:7, lob:5.5, wal:6.5}[kind];
-    if (t > over) { confetti(f.x, f.y - 90 * S, 18, COLS[kind]); endGame({frog:0, capy:190, lob:0, wal:330}[kind]); }
+  } else if (game.phase === 'touch') {
+    if (at(TOUCH[kind].dur * .45)) { const [vx, vz] = {frog:[190, 0], capy:[250, 90], lob:[230, 170], wal:[330, 190]}[kind]; Object.assign(lily, {vx:f.side * vx * rnd(.85, 1.15), vy:rnd(-45, 45), vz:calm.matches ? 0 : vz}); lily.vt += f.side * 5; SFX.toy(); squeak(); }
+    if (game.pt >= TOUCH[kind].dur) { game.left--; phase('chase'); }
+  } else {
+    if (kind === 'frog') { // the leaf drifts and dips under it
+      const e = min(1, dt * 14); f.x += (lily.x - f.x) * e; f.y += (lily.y - f.y) * e; f.wet = false; if (at(.05)) { lily.vx = f.side * 46; if (!overlay) ripples.push({x:lily.x, y:lily.y, t:0, k:1}); } if (at(1.5)) SFX.croak();
+    } else if (kind === 'wal') { for (let i = 0; i < 4; i++) if (at(.5 + i * .64)) SFX.bounce(260); if (at(4.8)) letFall(170, 60); }
+    else if (kind === 'capy') { if (at(.45)) { lily.vt += 4; squeak(); } if (at(5.6)) letFall(90, 0); }
+    else { if (at(1)) { lily.vt = 0; SFX.toy(); } if (at(3.2)) { SFX.toy(); lily.clap = 1; lily.vz = 120; } if (game.pt > 3.2 && game.pt < 3.6) f.x = clamp(f.x - f.side * 130 * S * dt, 60, W - 60); }
+    if (game.pt >= clip('drag').dur) { const way = f.x < W / 2 ? 1 : -1; endGame(); if (kind === 'frog') { demo = {id:'move', x:clamp(f.x + way * 150 * S, 60, W - 60), y:clamp(f.y + 10, floorTop(), H - 12)}; lily.vx = -way * 90; lily.vt -= way * 5; } } // hops off, and the leaf slides back
   }
 }
+const letFall = (vx, vz) => Object.assign(lily, {vx:f.side * vx, vy:0, vz, z:max(lily.z, 1)});
 function start(id, dur) {
   if (id === 'drag') return launch();
   endGame(); fidget = null;
@@ -1199,7 +1211,7 @@ function start(id, dur) {
 }
 $('#moves').onclick = e => { const b = e.target.closest('button'); if (b) start(b.dataset.id); };
 function settle() { // put the animal and its toy somewhere that makes sense in the new scene
-  const [y, ty] = {frog:[.5, .73], capy:[.68, .46], lob:[.62, .66], wal:[.7, .64]}[skin.kind]; f.y = H * y; lily.x = W * (skin.kind === 'frog' ? .5 : .72); lily.y = H * ty; f.wet = false; f.hop = null; f.sit = 0; f.last = -1; ripples = []; drops = []; bits = []; endGame(); Object.assign(lily, {z:0, vx:0, vy:0, vz:0, say:0, held:false});
+  const [y, ty] = {frog:[.5, .73], capy:[.68, .46], lob:[.62, .66], wal:[.7, .64]}[skin.kind]; f.y = H * y; lily.x = W * (skin.kind === 'frog' ? .5 : .72); lily.y = H * ty; f.wet = false; f.hop = null; f.sit = 0; f.last = -1; ripples = []; drops = []; endGame(); if (overlay) { lily.x = W - 80 * max(1, zoom); lily.y = H - 30; } Object.assign(lily, {tilt:0, vt:0, z:0, vx:0, vy:0, vz:0, say:0, held:false});
 }
 $('#colors').onclick = e => { const b = e.target.closest('button'); if (!b) return; skin = SKINS[b.dataset.i]; settle(); paint(); if (playing()) start('middle', .7); };
 $('#tints').innerHTML = TINTS.map(([n, h]) => `<button type="button" data-hex="${h}" style="--c:${h}" aria-label="${n}" title="${n}"></button>`).join('') + '<button type="button" data-hex="">Asli</button>';
@@ -1216,7 +1228,7 @@ function moved(x, y, now, ui = false) {
   ptr.x = x; ptr.y = y; ptr.ui = ui; idle = 0;
   if (lily.held) {
     const ms = max(4, now - lily.at), k = min(1, ms / 60); lily.vx += ((x - lily.x) / ms * 1000 - lily.vx) * k; lily.vy += ((y - lily.y) / ms * 1000 - lily.vy) * k; lily.at = now; if (dx) lily.face = Math.sign(dx);
-    lily.x = x; lily.y = y; return;
+    lily.x = x + lily.dx; lily.y = y + lily.dy; return;
   }
   if (hypot(ptr.x - from.x, ptr.y - from.y) > 60) { if (act?.id === 'rest') act = skin.kind === 'capy' && act.t > 3.4 && !calm.matches ? {id:'wake', t:0, dur:1.5} : null; if (!ptr.ui && !game) demo = null; clearTimeout(holding); }
   if (!dx) return;
@@ -1232,23 +1244,26 @@ addEventListener('pointerdown', e => {
   if (e.button === 1) e.preventDefault();
   pressed(e.clientX, e.clientY, e.button);
 });
-function pressed(x, y, button) {
+const grab = () => max(24, 46 * big(lily.y)); // radius that takes hold of the toy
+function pressed(x, y, button, onToy = !overlay) {
   ptr.x = x; ptr.y = y; ptr.ui = false; idle = 0; from = {x, y};
   if (button === 1) return start('middle');
   if (button === 2) return start('right');
   if (button) return;
-  if (!overlay && hypot(x - lily.x, y - lily.y + lily.z + 12) < 46 && !(game?.phase === 'play' && skin.kind !== 'frog')) { endGame(); act = null; Object.assign(lily, {held:true, z:0, vx:0, vy:0, vz:0, at:performance.now(), from:{x, y, t:performance.now()}}); SFX.drag(); return; }
+  if (onToy && hypot(x - lily.x, y - lily.y + lily.z + 14 * big(lily.y)) < grab()) { endGame(); act = demo = null; Object.assign(lily, {held:true, dx:lily.x - x, dy:lily.y - lily.z - y, z:0, vx:0, vy:0, vz:0, at:performance.now(), from:{x, y, t:performance.now()}}); SFX.drag(); return; }
   start('left');
   holding = setTimeout(() => start('load', Infinity), 550);
 }
 addEventListener('mousedown', e => { if (playing() && e.button === 1) e.preventDefault(); }); // no autoscroll
 /* Letting go: a tap or a throw starts the chase, a slow drag just puts the toy down. */
-addEventListener('pointerup', () => {
-  if (!lily.held) return; const now = performance.now(), {x, y, t} = lily.from, v = hypot(lily.vx, lily.vy), k = min(1, 900 / (v || 1));
+function letGo() {
+  if (!lily.held) return release(); const now = performance.now(), {x, y, t} = lily.from, v = hypot(lily.vx, lily.vy), k = min(1, 900 / (v || 1));
   if (now - t < 320 && hypot(ptr.x - x, ptr.y - y) < 12) launch(); else if (v > 380 && now - lily.at < 90) launch(lily.vx * k, lily.vy * k * .5); else lily.vx = lily.vy = 0;
-});
+  release();
+}
 const release = () => { clearTimeout(holding); lily.held = false; if (act?.id === 'load' && act.dur === Infinity) act = null; };
-for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, release);
+addEventListener('pointerup', letGo);
+for (const n of ['pointercancel', 'blur']) addEventListener(n, release);
 addEventListener('contextmenu', e => { if (playing()) e.preventDefault(); });
 addEventListener('wheel', e => {
   if (playing() && !e.ctrlKey) wheeled(e.deltaY);
@@ -1259,9 +1274,10 @@ function wheeled(dy) {
 }
 if (overlay) { // the host reports the pointer: kursor(['move', x, y]) or the same array by postMessage
   loud = false;
-  window.kursor = ([kind, a, b, c]) => {
-    if (kind === 'move') moved(+a, +b, performance.now()); else if (kind === 'down') pressed(+a, +b, +c); else if (kind === 'up') release();
-    else if (kind === 'wheel') wheeled(+a || 0); else if (kind === 'skin' && SKINS[a]) { // ['skin', index, colour or '', size]
+  window.kursor = ([kind, a, b, c, d]) => {
+    if (kind === 'move') moved(+a, +b, performance.now()); else if (kind === 'down') pressed(+a, +b, +c, toys && !!d); else if (kind === 'up') letGo();
+    else if (kind === 'wheel') { if (!game) wheeled(+a || 0); } // scrolling the page does not stop the game
+    else if (kind === 'skin' && SKINS[a]) { // ['skin', index, colour or '', size]
       tint(SKINS[a], b); zoom = clamp(+c || 1, .5, 2); if (skin !== SKINS[a]) { skin = SKINS[a]; settle(); }
     }
   };
@@ -1340,7 +1356,7 @@ SIDE.wal = {nose:112, lift:58, mid:250, far:Infinity, gaits:{walk:[20, 70, 2, 4]
   rates:{lie:7, low:9, nod:12, pitch:12, z:30, sub:5, wa:9, heave:22, flA:16, flB:16, tail:12, breath:10}};
 function sideTravel(dt) {
   const o = SIDE[skin.kind], flicks = skin.kind === 'lob';
-  const px = ptr.x - f.x; if (abs(px) > 34) f.side = Math.sign(px);
+  const px = ptr.x - f.x; if (!demo && !game && abs(px) > 34) f.side = Math.sign(px);
   const to = demo ?? (ptr.ui ? f : {x:clamp(ptr.x - f.side * o.nose * S, 62, W - 62), y:clamp(ptr.y + o.lift * S, floorTop(), H - 12)});
   const dx = to.x - f.x, dy = to.y - f.y, rem = hypot(dx, dy), was = f.gait;
   if (demo && rem < 14) demo = null;
@@ -1354,7 +1370,7 @@ function sideTravel(dt) {
     if (inWater !== f.wet) { f.wet = inWater; splash(inWater ? 10 : 5); SFX.move(); }
   } else if ((f.gait === 'swim') !== (was === 'swim')) { splash(8); SFX.move(); f.ph = 0; }
   let [lo, hi, gain, grip] = o.gaits[f.gait] ?? [0, 0, 0, 7], v = clamp(rem * gain, lo, hi);
-  if (o.turns && f.gait) { if (rem > 24) f.aim = Math.atan2(dy * 1.6, dx); v *= max(.12, cos(f.aim - f.head)); } // turns first, then walks the way it faces
+  if (o.turns && f.gait) { if (demo?.face && rem < 110 * S) f.aim = Math.atan2((lily.y - f.y) * 1.6, lily.x - f.x); else { if (rem > 24) f.aim = Math.atan2(dy * 1.6, dx); v *= max(.12, cos(f.aim - f.head)); } } // turns first, then walks the way it faces
   f.reverse = flicks && f.gait === 'swim';
   if (f.reverse) { const u = f.ph / TAU % 1; [v, grip] = u > .06 && u < .3 ? [clamp(rem * 2.4, 380, 1150), 16] : [40, 2.6]; } // one shove per flick, then glide
   const k = 1 - Math.exp(-dt * grip);
@@ -1363,7 +1379,7 @@ function sideTravel(dt) {
   const before = f.ph, speed = hypot(f.vx, f.vy);
   if (f.gait === 'walk') f.ph += speed * dt * PI / (o.stride.walk * S); else if (f.gait === 'move') f.ph += speed * dt * PI / (o.stride.move * S); else if (f.gait === 'swim') f.ph += dt * (flicks ? TAU / .6 : 7);
   if (Math.floor(before / TAU) !== Math.floor(f.ph / TAU)) { if (flicks ? f.reverse : f.gait === 'move') { splash(flicks ? 4 : 2); SFX.move(); } else ring(f.gait === 'swim' ? 1 : .45); }
-  if (demo && abs(dx) > 10) f.side = Math.sign(dx);
+  if (demo && (demo.face || abs(dx) > 10)) f.side = demo.face || Math.sign(dx);
 }
 /* Critically damped spring: starts gently as well as stopping gently, and stays stable at any frame rate. */
 const glide = (o, v, key, to, w, dt) => { const d = o[key] - to, u = v[key] ?? 0, a = (u + w * d) * dt, e = Math.exp(-w * dt); o[key] = to + (d + a) * e; v[key] = (u - w * a) * e; };
@@ -1399,25 +1415,27 @@ const WAL_FIDGETS = [
   {dur:1.2, f:u => ({nod:sin(u * TAU * 4) * .12 * (1 - u), mouth:'chew', chew:sin(u * 30)})}, // shakes its whiskers
   {dur:1, f:u => ({tail:.9 * abs(sin(u * TAU))})},
 ];
+const watched = () => game ? {x:lily.x, y:lily.y - lily.z - 20 * big(lily.y)} : ptr;
 function sidePose(dt, t) {
-  const o = SIDE[skin.kind], cl = busy() ? clip('drag') : act && act.id !== 'left' && clip(act.id), ct = busy() ? game.t : act?.t;
+  const mark = watched();
+  const o = SIDE[skin.kind], cl = busy() ? gameClip() : act && act.id !== 'left' && clip(act.id), ct = busy() ? game.pt : act?.t;
   const want = {...o.rest, ...(cl ? ct < cl.intro ? cl.enter(ct) : cl.f(min(ct, 1e6) % cl.dur) : f.gait ? o.pose[f.gait](f.ph, t) : {...o.idle(t), ...(fidget && !calm.matches ? fidget.f(fidget.t / fidget.dur) : {})}), ...(act?.id === 'left' && clip('left').f(act.t))};
   if (want.mouth === 'chew' && act?.id === 'left' && !caught) { want.mouth = 'flat'; want.eye = 'open'; want.eat = 0; } // missed
   if (skin.kind !== 'lob' && wet(f.x, f.y)) Object.assign(want, {sub:1, sit:0, lie:0, low:min(want.low, -7)});
   if (lily.held) Object.assign(want, {eye:'happy', clawA:.7, clawB:.8, snapA:1, snapB:1});
-  if (game?.phase === 'play' && skin.kind === 'capy') Object.assign(want, {lotus:1, eye:'happy', nod:want.nod + sin(t * 8) * .04});
   if (act?.id === 'scroll') want[skin.kind === 'lob' ? 'roll' : 'flip'] = spin;
   if (calm.matches) { want.z = want.wa = want.roll = 0; if (act?.id !== 'hard') want.flip = 0; }
-  if (!demo && !f.gait && !act && !game && abs(ptr.x - f.x) > 34) f.side = Math.sign(ptr.x - f.x);
+  if (!demo && !f.gait && !act && !game && abs(mark.x - f.x) > 34) f.side = Math.sign(mark.x - f.x);
   if (o.turns) { // a full turn on the ground: it walks away with its back to us and comes to rest three-quarters on
     const aim = f.gait && !act ? f.aim : f.side > 0 ? .36 : PI - .36, was = f.vel.head ?? 0;
     glide(f, f.vel, 'head', f.head + wrap(aim - f.head), 8, dt); const w = abs(f.vel.head); want.head = f.head; want.bend = clamp((f.vel.head + was) * .16, -1, 1);
     if (!f.gait && !act && w > .5) { f.ph += w * dt * 2; Object.assign(want, amble(f.ph), {sit:0, wa:min(1, w / 2)}); } // little steps while turning on the spot
-    if (want.eye === 'open' && !want.flip) want.look = clamp(wrap(Math.atan2((ptr.y - f.y + 60 * S) * 1.6 + 80 * S, ptr.x - f.x) - f.head), -.85, .85);
+    if (want.eye === 'open' && !want.flip) want.look = clamp(wrap(Math.atan2((mark.y - f.y + 60 * S) * 1.6 + 80 * S, mark.x - f.x) - f.head), -.85, .85);
   }
   /* The eyes reach the pointer first, then the head, then the body. Speeding up lifts the nose, braking drops it. */
-  const ahead = (ptr.x - f.x) * f.side / (150 * S), up = clamp((ptr.y - f.y + 70 * S) / (240 * S), -1, 1), awake = want.eye === 'open' && !want.flip && !want.roll;
+  const ahead = (mark.x - f.x) * f.side / (150 * S), up = clamp((mark.y - f.y + 70 * S) / (240 * S), -1, 1), awake = want.eye === 'open' && !want.flip && !want.roll;
   if (awake) { want.face = clamp(1 - ahead * .55, .3, .95); want.lookX = clamp(1 - ahead, -.6, 1); want.lookY = up; if ('nod' in want) want.nod += up * (want.sub ? .1 : .26); }
+  if (carried()) { want.face = .3; want.lookX = .5; want.lookY = .8; if (skin.kind === 'wal') want.nod = cl.f(ct).nod; } // in profile, nose up
   const speed = f.vx * f.side, push = clamp((speed - (f.speed ?? speed)) / max(dt, .004) / S, -900, 900); f.speed = speed; f.push = (f.push ?? 0) + (push - (f.push ?? 0)) * (1 - Math.exp(-dt * 10));
   if (!act && !calm.matches) { want.pitch -= f.push * .00016; if ('nod' in want) want.nod += f.push * .00012; if ('ear' in want) want.ear -= f.push * .0007; if ('tail' in want) want.tail += f.push * .0006; if ('ant' in want) want.ant -= f.push * .001; }
   glide(f, f.vel, 'dir', f.reverse && !act ? -f.side : f.side, 15, dt); blink(want, dt);
@@ -1436,17 +1454,18 @@ const FIDGETS = [
 ];
 
 function frogPose(dt, t, look) {
+  const mark = watched();
   /* Target pose, then springs: nothing snaps from one pose to the next. */
-  const cl = busy() ? clip('drag') : act && act.id !== 'left' && clip(act.id), ct = busy() ? game.t : act?.t;
+  const cl = busy() ? gameClip() : act && act.id !== 'left' && clip(act.id), ct = busy() ? game.pt : act?.t;
   const want = {...REST, ...(cl ? cl.f(min(ct, 1e6) % cl.dur) : f.hop ? hop(f.hop.q, f.hop.dir, f.hop.H) : f.gait === 'walk' ? walk(f.ph) : f.gait === 'swim' ? swim(f.ph)
     : {sq:1 + sin(t * 2.4) * .018, ...(fidget && !calm.matches ? fidget.f(fidget.t / fidget.dur) : {})}), ...(act?.id === 'left' && clip('left').f(act.t))};
   if (want.mouth === 'chew' && !caught) { want.mouth = 'flat'; want.eye = 'open'; } // missed
   if (!f.hop && wet(f.x, f.y)) { want.sub = 1; want.wa = 0; }
   if (lily.held) Object.assign(want, {aL:.75, aR:.75, eye:'happy', mouth:'open'});
-  const face = want.look ? {x:want.look[0], y:want.look[1]} : look ?? {x:clamp((ptr.x - f.x) / 130, -1, 1), y:clamp((ptr.y - f.y + 50 * S) / 130, -1, 1)};
-  const still = !f.hop && !f.gait, side = ptr.x < f.x ? -1 : 1, aim = !still && !act ? f.aim : busy() || act?.id === 'scroll' || act?.id === 'hard' ? PI / 2 : PI / 2 - side * .75; // at rest it sits three-quarters on, so the long back shows
+  const face = want.look ? {x:want.look[0], y:want.look[1]} : look ?? {x:clamp((mark.x - f.x) / 130, -1, 1), y:clamp((mark.y - f.y + 50 * S) / 130, -1, 1)};
+  const still = !f.hop && !f.gait, side = mark.x < f.x ? -1 : 1, aim = !still && !act ? f.aim : game?.phase === 'touch' ? Math.atan2((lily.y - f.y) * 1.6, lily.x - f.x) : busy() || act?.id === 'scroll' || act?.id === 'hard' ? PI / 2 : PI / 2 - side * .75; // at rest it sits three-quarters on, so the long back shows
   glide(f, f.vel, 'head', f.head + wrap(aim - f.head), 13, dt); if (still && !act && !calm.matches && abs(f.vel.head) > .6) { f.ph += abs(f.vel.head) * dt * 2; Object.assign(want, walk(f.ph), {wa:min(1, abs(f.vel.head) / 2.5)}); }
-  want.gz = clamp(-wrap(PI / 2 - (want.look ? want.look[0] : clamp((ptr.x - f.x) / 130, -1, 1)) * .95 - f.head), -.6, .6) * (still ? 1 : .35);
+  want.gz = clamp(-wrap(PI / 2 - (want.look ? want.look[0] : clamp((mark.x - f.x) / 130, -1, 1)) * .95 - f.head), -.6, .6) * (still ? 1 : .35);
   glide(f, f.vel, 'fx', face.x, 13, dt); glide(f, f.vel, 'fy', act?.id === 'rest' ? .5 : face.y, 13, dt); blink(want, dt);
   if (act?.id === 'scroll') want.roll = spin;
   if (calm.matches) { want.z = want.wa = 0; if (act?.id !== 'hard') want.roll = 0; }
@@ -1476,7 +1495,7 @@ function step(dt, now) {
       if (idleWheel && abs(spinTo - spin) < .04) act = null;
     } else if (act.t >= act.dur) act = null;
     f.vx *= Math.exp(-dt * 12); f.vy *= Math.exp(-dt * 12); f.x = clamp(f.x + f.vx * dt, 40, W - 40); f.y = clamp(f.y + f.vy * dt, floorTop(), H - 12);
-  } else if (busy()) { f.gait = ''; f.vx = f.vy = 0; } else { look = skin.kind === 'frog' ? travel(dt) : sideTravel(dt); if (catching) { look = null; act.t += dt; } }
+  } else if (busy()) { const e = Math.exp(-dt * 12); f.gait = ''; f.vx *= e; f.vy *= e; f.x = clamp(f.x + f.vx * dt, 40, W - 40); f.y = clamp(f.y + f.vy * dt, floorTop(), H - 12); } else { look = skin.kind === 'frog' ? travel(dt) : sideTravel(dt); if (catching) { look = null; act.t += dt; } }
   if (act?.id === 'left' && act.t >= .2 && act.t - dt < .2 && hypot(ptr.x - f.x, ptr.y - f.y + 50 * S) < reach()) caught = .9;
   if (catching && act.t >= act.dur) act = null;
   const still = !act && !f.gait && !f.hop && !lily.held && !game;
@@ -1487,7 +1506,7 @@ function step(dt, now) {
   } else fidget = null;
   if (fidget && (fidget.t += dt) >= fidget.dur) fidget = null;
 
-  const onLotus = !overlay && skin.kind === 'frog' && !lily.held && within({x:lily.x, y:lily.y, r:40 * depth(lily.y)}, f.x, f.y) < 1.1;
+  const onLotus = (!overlay || game?.phase === 'play') && skin.kind === 'frog' && !lily.held && within({x:lily.x, y:lily.y, r:40 * big(lily.y)}, f.x, f.y) < 1.1;
   f.up += ((onLotus ? 1 : 0) - f.up) * min(1, dt * 12);
 
   P = skin.kind !== 'frog' ? sidePose(dt, now / 1000) : frogPose(dt, now / 1000, look);
@@ -1499,40 +1518,38 @@ function step(dt, now) {
 
 function draw(now) {
   const c = fit($('#stage'), W, H), t = now / 1000, p = P;
-  const fy = f.y - f.up * 20 * depth(lily.y);
+  const fy = f.y - f.up * 20 * big(lily.y);
   ambient(c, t);
   c.lineWidth = 2.5;
   for (const r of ripples) { const k = r.k * S; c.strokeStyle = `rgba(255,255,255,${.75 * (1 - r.t / .9)})`; c.beginPath(); c.ellipse(r.x, r.y, (28 + r.t * 80) * k, (8 + r.t * 26) * k, 0, 0, TAU); c.stroke(); }
   if (act?.id === 'left') { const x = (ptr.x - f.x) / S, y = (ptr.y - fy) / S + 50, q = min(1, reach() / S / (hypot(x, y) || 1)); p.tx = x * q; p.ty = y * q - 50; }
   let tip = null;
-  const drawFrog = () => { c.save(); c.translate(f.x, fy); c.scale(S, S); tip = creature(c, p, skin, f.back); c.restore(); };
+  const drawFrog = () => { hold = null; p.live = 1; c.save(); c.translate(f.x, fy); c.scale(S, S); tip = creature(c, p, skin, f.back); c.restore(); };
   const playing = game?.phase === 'play';
   const drawLily = () => {
-    if (playing && (skin.kind === 'capy' || skin.kind === 'wal')) return; // on the head or the nose
-    const k = depth(lily.y), under = skin.kind === 'lob';
-    if (under) dot(c, lily.x, lily.y + 5, 34 * k, 8 * k, 'rgba(80,60,30,.22)');
+    if (!toys) return; const carry = carried(); if (carry && !hold) return; // the flat drawing holds its own
+    if (carry) { const u = ss(0, .45, game.pt), x = f.x + hold.x * S, z = f.y - fy - hold.y * S; lily.x = game.from.x + (x - game.from.x) * u; lily.y = game.from.y + (f.y - game.from.y) * u; lily.z = z * u + sin(u * PI) * 16 * S; lily.turn = game.turn + (p.turn || 0); if (skin.kind === 'capy') lily.face = f.side; }
+    const k = big(lily.y), under = skin.kind === 'lob';
+    if (carry) {} else if (under) dot(c, lily.x, lily.y + 5, 34 * k, 8 * k, 'rgba(80,60,30,.22)');
     else if (skin.kind !== 'frog') { if (wet(lily.x, lily.y)) { dot(c, lily.x, lily.y + 6, 44 * k, 9 * k, 'rgba(255,255,255,.55)'); dot(c, lily.x, lily.y + 7, 37 * k, 7 * k, 'rgba(40,110,120,.35)'); } else dot(c, lily.x, lily.y + 6, 32 * k, 7 * k, 'rgba(60,60,20,.25)'); }
     else { dot(c, lily.x, lily.y + 6, 36 * k, 12 * k, '#2f7d4a'); dot(c, lily.x, lily.y + 4, 34 * k, 10 * k, '#6dbb62'); }
-    if (playing && skin.kind === 'lob' && game.t < 4.8) return openShell(c, lily.x, lily.y, k);
-    if (playing && skin.kind === 'frog' && game.t > 4.8) return; // the flower is a hat now
-    const nudge = game || lily.held || calm.matches ? 0 : max(0, sin((t % 4.5) / .5 * PI)) * (t % 4.5 < .5) * 13, near = !lily.held && !game && hypot(ptr.x - lily.x, ptr.y - lily.y + 12) < 46; // hops now and then to say "tap me"
-    c.save(); c.translate(lily.x, lily.y - lily.z - nudge + (lily.held || calm.matches || under ? 0 : sin(t * 1.6) * 2)); c.rotate(skin.kind === 'wal' ? 0 : clamp(lily.vx * .0005, -.3, .3)); if (near) c.scale(1.14, 1.14);
+    if (playing && p.shell === 1) return openShell(c, lily.x, lily.y, k);
+    const near = !lily.held && !game && hypot(ptr.x - lily.x, ptr.y - lily.y + lily.z + 14 * k) < grab(); // hops now and then to say "tap me"
+    c.save(); c.translate(lily.x, lily.y - lily.z + (lily.held || calm.matches || carry || !wet(lily.x, lily.y + 1) && skin.kind !== 'frog' || overlay ? 0 : sin(t * 1.6) * 2)); c.rotate(playing && skin.kind === 'frog' ? p.roll * .8 : lily.tilt); if (near) c.scale(1.08, 1.08); if (playing && skin.kind === 'frog') c.scale(1.15, .7); // petals spread under its weight
     if (skin.kind === 'capy') c.scale(lily.face, 1); if (skin.kind === 'lob') c.scale(1, 1 - .4 * lily.clap);
-    toy(c, 0, 0, k, lily.x / 22); c.restore();
+    toy(c, 0, 0, k, lily.turn); c.restore();
   };
-  if (playing && skin.kind === 'capy') for (let i = 3; i > 0; i--) { // ducklings in line behind it
-    const at = trail.at(-1 - i * 15 - 14), next = trail.at(-i * 15 - 8), grow = clamp(min(game.t * 2 - i * .5, (7 - game.t) * 2.5), 0, 1); if (!at || grow <= 0) continue;
-    const s = .5 * grow * depth(at.y), hop = calm.matches ? 0 : abs(sin(t * 9 + i)) * 4; dot(c, at.x, at.y + 3, 22 * grow, 5 * grow, wet(at.x, at.y) ? 'rgba(255,255,255,.55)' : 'rgba(60,60,20,.25)');
-    c.save(); c.translate(at.x, at.y - hop); c.scale(next.x < at.x - .5 ? -1 : 1, 1); duck(c, 0, 0, s); c.restore();
-  }
-  if (overlay) drawFrog(); else if (lily.y > f.y && f.up < .3) { drawFrog(); drawLily(); } else { drawLily(); drawFrog(); }
+  if (carried() || !(playing && skin.kind === 'frog') && lily.y > f.y && f.up < .3) { drawFrog(); drawLily(); } else { drawLily(); drawFrog(); }
   for (const o of drops) { if (o.on === 'water') { dot(c, o.x, o.y - o.z, 3.6, 4.4, '#fff'); dot(c, o.x, o.y - o.z, 2.2, 3, '#7cc9e8'); } else dot(c, o.x, o.y - o.z, 2.6, 1.8, {sand:'#c9ad74', snow:'#a9d0e6'}[o.on] ?? '#6f9a4c'); }
-  for (const b of bits) { c.save(); c.globalAlpha = min(1, (1.3 - b.t) * 2); c.translate(b.x, b.y); c.rotate(b.t * b.r); dot(c, 0, 0, 6, 3.4, b.col); c.restore(); }
-  if (lily.say > 0) { c.save(); c.translate(lily.x, lily.y - lily.z - 64); c.fillStyle = '#fff'; c.strokeStyle = '#15282b'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, 31, 12, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#15282b'; c.font = '700 14px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('KWEK!', 0, 1); c.restore(); }
-  if (!caught) overlay ? food(c, ptr.x + 24, ptr.y + 26, t) : food(c, ptr.x, ptr.y, t); // beside the real pointer, so links and text stay easy to hit
-  else if (tip) food(c, f.x + tip.x * S, fy + tip.y * S, t);
+  if (lily.say > 0) { c.save(); c.translate(lily.x, lily.y - lily.z - 66 * big(lily.y)); c.fillStyle = '#fff'; c.strokeStyle = '#15282b'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, 31, 12, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#15282b'; c.font = '700 14px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('KWEK!', 0, 1); c.restore(); }
+  const bait = size() * 1.1, off = overlay ? 12 + 14 * bait : 0;
+  if (!caught) food(c, ptr.x + off, ptr.y + off, t, bait * depth(ptr.y)); // beside the real pointer, so links and text stay easy to hit
+  else if (tip) food(c, f.x + tip.x * S, fy + tip.y * S, t, S * 1.1);
 }
 
+/* Tells the page where the toy is, so that only this circle takes the mouse. */
+let told = '';
+function tell() { const k = big(lily.y), m = [lily.x, lily.y - lily.z - 14 * k, grab()].map(Math.round), key = m.join(); if (key !== told) { told = key; parent.postMessage(['mainan', ...m], '*'); } }
 let last = 0, hot = null;
 $('#moves').onpointerover = e => { hot = e.target.closest('button'); };
 $('#moves').onpointerleave = () => { hot = null; };
@@ -1540,7 +1557,7 @@ function loop(now) {
   if (overlay && idle > 1 && now - last < (act?.id === 'rest' ? 120 : 30)) return requestAnimationFrame(loop); // always on, so draw less while nothing happens
   const dt = clamp((now - last) / 1000, 0, overlay ? .13 : .05); last = now;
   if (playing()) {
-    step(dt, now); draw(now);
+    step(dt, now); draw(now); if (overlay && toys) tell();
     const cur = lily.held || game ? 'drag' : act?.id ?? f.gait;
     for (const b of thumbs) {
       const on = b.dataset.id === cur, live = (on || b === hot) && !calm.matches;
