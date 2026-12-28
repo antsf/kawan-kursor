@@ -5,6 +5,7 @@ Versi mengikuti [SemVer](https://semver.org/lang/id/). `CFBundleVersion` di apli
 ## 1.5.0 - 2026-12-28
 
 ### Ditambahkan
+- Ekstensi: teratai, bebek, kerang, dan bola kini muncul di halaman web. Geser atau lempar sesuka hati; diketuk, hewannya langsung mengejar dan memainkannya.
 - Lisensi MIT dan panduan kontribusi. Kawan Kursor kini open source.
 
 ### Diubah
@@ -16,6 +17,9 @@ Versi mengikuti [SemVer](https://semver.org/lang/id/). `CFBundleVersion` di apli
 - Kapibara duduk, menguap, dan rebah sebelum tidur, lalu meregangkan badan saat bangun.
 - Animasi saat diam naik dari sekitar 20 ke 30 fps.
 - Ikon karakter dan aplikasi mengikuti bentuk baru.
+- Cara bermain lebih alami: hewan mengejar, menyenggol mainannya, lalu kodok bersantai di teratai, kapibara duduk dengan bebek di kepala, lobster membuka kerang sampai kaget, dan walrus menyeimbangkan bola di hidung. Selancar, parade anak bebek, dan juggling mutiara dihapus.
+- Umpan dan mainan kini membesar dan mengecil mengikuti ukuran hewannya.
+- Lalat, cacing, dan ikan lebih realistis. Umpan kapibara berganti dari semangka menjadi jeruk.
 
 ### Diperbaiki
 - Ekstensi: error `postMessage` karena posisi kursor dikirim sebelum bingkainya selesai dimuat.
