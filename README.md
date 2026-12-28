@@ -21,3 +21,7 @@ Untuk memperbarui: ganti isi folder itu dengan versi baru, klik tombol muat ulan
 Yang dibaca hanya posisi, klik, dan gulir kursor. Tidak ada ketikan atau isi halaman yang dibaca, dan tidak ada data yang dikirim.
 
 Membangun ulang: `./build.sh` (butuh Xcode Command Line Tools dan Python 3).
+
+## Kontribusi dan lisensi
+
+Kawan Kursor adalah proyek open source dengan [lisensi MIT](LICENSE). Cara ikut mengembangkannya ada di [CONTRIBUTING.md](CONTRIBUTING.md).

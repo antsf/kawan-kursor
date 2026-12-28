@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 rm -rf dist; mkdir -p dist
-cp -R ekstensi dist/kawan-kursor-ekstensi
+cp -R ekstensi dist/kawan-kursor-ekstensi; cp LICENSE dist/kawan-kursor-ekstensi/
 python3 - <<'PY'
 import re
 s = open('index.html').read()
@@ -19,7 +19,7 @@ open(d + 'overlay.html', 'w').write(s[:a] + '<script src="overlay.js">' + s[b:])
 PY
 app="dist/Kawan Kursor.app/Contents"; mkdir -p "$app/MacOS" "$app/Resources" dist/ikon.iconset
 cp mac/Info.plist "$app/"
-cp dist/kawan-kursor-ekstensi/overlay.* ekstensi/gambar/[0-3].png "$app/Resources/"
+cp LICENSE dist/kawan-kursor-ekstensi/overlay.* ekstensi/gambar/[0-3].png "$app/Resources/"
 for n in 16 32 128 256; do sips -z $n $n ekstensi/gambar/ikon.png --out dist/ikon.iconset/icon_${n}x$n.png >/dev/null; done
 iconutil -c icns dist/ikon.iconset -o "$app/Resources/ikon.icns"; rm -r dist/ikon.iconset
 for arch in arm64 x86_64; do swiftc -O -swift-version 5 -target $arch-apple-macos12 mac/main.swift -o dist/$arch & done; wait
