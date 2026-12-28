@@ -4,6 +4,9 @@ Versi mengikuti [SemVer](https://semver.org/lang/id/). `CFBundleVersion` di apli
 
 ## 1.5.0 - 2026-12-28
 
+### Ditambahkan
+- Lisensi MIT dan panduan kontribusi. Kawan Kursor kini open source.
+
 ### Diubah
 - Semua karakter: permukaan lebih sederhana, garis tepi putih, mata dan proporsi baru.
 - Kodok: badan lebih panjang. Lompatannya kini jongkok, kaki terentang, melayang, lalu mendarat dengan tangan dulu. Cara merangkak dan berenang juga baru.
