@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   rakit:
-    runs-on: macos-15
+    # Intel: antrean mesin arm64 sering penuh. build.sh tetap merakit kedua arsitektur.
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
