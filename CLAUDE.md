@@ -35,3 +35,8 @@ Belum ada test suite; `index.html` hanya punya beberapa `console.assert`. Setela
 
 ## Versi
 SemVer. Ubah bersamaan: `README.md`, `CHANGELOG.md`, `ekstensi/manifest.json`, dan `mac/Info.plist` (`CFBundleShortVersionString`, dan `CFBundleVersion` naik satu).
+
+## Rilis
+Tiap platform dirilis terpisah lewat tag di `main`: `ekstensi-vX.Y.Z` atau `mac-vX.Y.Z`. `.github/workflows/rilis.yml` merakit di macOS, lalu menerbitkan rilis berisi zip platform itu saja, dengan catatan dari `CHANGELOG.md`. Tag harus sama dengan versi di `ekstensi/manifest.json` atau `mac/Info.plist`; kalau berbeda, rilisnya batal.
+
+    git tag mac-v1.5.0 origin/main && git push origin mac-v1.5.0

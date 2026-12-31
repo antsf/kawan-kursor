@@ -1,0 +1,70 @@
+# Tiap platform dirilis terpisah lewat tag: ekstensi-v1.2.3 atau mac-v1.2.3.
+# Pull request hanya merakit, untuk memastikan build.sh jalan di macOS.
+name: Rilis
+
+on:
+  push:
+    tags: ['ekstensi-v*', 'mac-v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rakit:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cocokkan tag dengan versi di sumber
+        if: github.event_name == 'push'
+        run: |
+          case "$GITHUB_REF_NAME" in
+            ekstensi-v*) versi=$(jq -r .version ekstensi/manifest.json) ;;
+            mac-v*) versi=$(plutil -extract CFBundleShortVersionString raw mac/Info.plist) ;;
+          esac
+          if [ "${GITHUB_REF_NAME#*-v}" != "$versi" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME tidak cocok dengan versi $versi di sumber"
+            exit 1
+          fi
+          grep -q "^## $versi " CHANGELOG.md || { echo "::error::CHANGELOG.md belum punya bagian $versi"; exit 1; }
+      - run: ./build.sh
+      - name: Periksa hasil
+        run: |
+          unzip -tq dist/kawan-kursor-ekstensi.zip
+          unzip -tq dist/kawan-kursor-mac.zip
+          codesign --verify --deep --strict "dist/Kawan Kursor.app"
+          lipo "dist/Kawan Kursor.app/Contents/MacOS/KawanKursor" -verify_arch arm64 x86_64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zip
+          path: dist/*.zip
+          if-no-files-found: error
+
+  terbit:
+    if: github.event_name == 'push'
+    needs: rakit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: zip
+          path: dist
+      - name: Terbitkan rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versi=${GITHUB_REF_NAME#*-v}
+          case "$GITHUB_REF_NAME" in
+            ekstensi-v*) nama=Ekstensi; zip=kawan-kursor-ekstensi.zip ;;
+            mac-v*) nama=Mac; zip=kawan-kursor-mac.zip ;;
+          esac
+          {
+            echo "Cara pasang ada di README. Tiap platform dirilis terpisah; catatan di bawah mencakup semua platform."
+            awk -v v="$versi" '/^## /{f=($2==v);next} f' CHANGELOG.md
+          } > catatan.md
+          gh release create "$GITHUB_REF_NAME" "dist/$zip" --verify-tag \
+            --title "Kawan Kursor $nama $versi" --notes-file catatan.md
