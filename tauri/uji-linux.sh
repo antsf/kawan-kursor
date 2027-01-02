@@ -6,7 +6,7 @@ openbox 2>/dev/null & picom --backend xrender 2>/dev/null & sleep 2
 hsetroot -solid '#8899aa' # unlike xsetroot, this tells picom what the wallpaper is
 stdbuf -oL xev -geometry 300x200+900+500 -event button > "$out/klik.txt" & sleep 2 # line by line, or the clicks are still in its buffer when they are counted
 clicks() { grep -c ButtonPress "$out/klik.txt" || true; }
-under() { eval "$(xdotool getmouselocation --shell)"; echo "di bawah kursor $X,$Y: $(xwininfo -id "$WINDOW" | grep 'Window id')"; }
+under() { eval "$(xdotool getmouselocation --shell)"; echo "::notice::di bawah kursor $X,$Y: $(xwininfo -id "$WINDOW" | grep 'Window id')"; }
 xdotool mousemove 1000 600; sleep .5; under; xdotool click 1; sleep .5; awal=$(clicks); echo "klik sebelum aplikasi dibuka: $awal"
 xdotool mousemove 100 100; sleep .5
 import -window root "$out/layar-0.png"
@@ -16,7 +16,18 @@ for i in $(seq 20); do xdotool mousemove $((300 + i * 15)) $((300 + i * 5)); sle
 sleep 4; import -window root "$out/layar-1.png"
 xdotool click 1; sleep .25; import -window root "$out/layar-2.png"
 xdotool mousemove 1000 600; sleep .5; under; xdotool click 1; sleep .2; xdotool click 4; sleep 1; tembus=$(($(clicks) - awal))
-xwininfo -root -tree | grep -iE 'kawan|event tester'
+python3 - <<'PY' || true
+from Xlib import display
+from Xlib.ext import shape
+d = display.Display(); W = d.screen().root
+def walk(w, depth=0):
+    g, n = w.get_geometry(), w.get_wm_name()
+    if g.width > 100 and depth < 5 and w.get_attributes().map_state == 2:
+        r = [(q.x, q.y, q.width, q.height) for q in w.shape_get_rectangles(shape.SK.Input).rectangles]
+        print('::notice::' + '>' * depth, hex(w.id), n, (g.x, g.y, g.width, g.height), 'menerima klik di', r[:4])
+    for c in w.query_tree().children: walk(c, depth + 1)
+for c in W.query_tree().children: walk(c)
+PY
 kawan-kursor 2>> "$out/galat.txt" || true; sleep 5; import -window root "$out/layar-3.png"
 hidup=ya; kill -0 $app || hidup=tidak
 cat "$out/galat.txt"

@@ -64,7 +64,12 @@ fn start(app: &AppHandle) -> tauri::Result<()> {
         .on_page_load(|w, e| if e.event() == PageLoadEvent::Finished { dress(w.app_handle()) })
         .build()?;
     #[cfg(target_os = "linux")]
-    { use gtk::prelude::*; _overlay.gtk_window()?.set_type_hint(gtk::gdk::WindowTypeHint::Notification); } // stays above panels, out of the window list
+    {
+        use gtk::prelude::*;
+        let w = _overlay.gtk_window()?;
+        w.set_type_hint(gtk::gdk::WindowTypeHint::Notification); // stays above panels, out of the window list
+        w.input_shape_combine_region(Some(&gtk::cairo::Region::create())); // click-through; Tauri's own call crashes before the window is shown and did not hold after
+    }
 
     let app = app.clone();
     thread::spawn(move || follow(app));
@@ -100,7 +105,9 @@ fn dress(app: &AppHandle) {
     let p = prefs_of(app);
     let (on, who) = (p["aktif"] == true, p["karakter"].as_u64().unwrap_or(0));
     if let Some(w) = app.get_webview_window("hewan") {
-        let _ = if on { w.show().and_then(|_| w.set_ignore_cursor_events(true)) } else { w.hide() }; // only after showing: GTK has no window to make click-through before that
+        let _ = if on { w.show() } else { w.hide() };
+        #[cfg(not(target_os = "linux"))]
+        let _ = w.set_ignore_cursor_events(true);
     }
     let colour = p["warna"][who.to_string()].as_str().unwrap_or("");
     tell(app, json!(["skin", who, colour, p["ukuran"]]));
