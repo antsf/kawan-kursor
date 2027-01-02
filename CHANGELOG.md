@@ -2,13 +2,16 @@
 
 Versi mengikuti [SemVer](https://semver.org/lang/id/). `CFBundleVersion` di aplikasi Mac naik satu di setiap versi.
 
-## Belum dirilis
+## 1.6.0 - 2027-01-02
 
 ### Ditambahkan
-- Aplikasi desktop untuk Windows dan Linux di `desktop/`, dijalankan dengan `npm start`. Versi Linux belum pernah diuji.
+- Aplikasi untuk Windows dan Linux. File instal Windows sekitar 1,4 MB, karena memakai mesin browser yang sudah ada di sistem. Pengaturannya dibuka dari ikon di tray, atau dengan menjalankan aplikasinya sekali lagi.
+
+### Diperbaiki
+- Semua aplikasi dan ekstensi: pemakaian CPU jauh lebih rendah, terutama saat hewan tidur. Sebelumnya hewan yang tidur tetap digambar 60 kali per detik, dan seluruh layar digambar ulang di setiap frame.
 
 ### Masalah yang diketahui
-- Desktop Windows: di mesin uji, jendela pengaturan tidak selesai dimuat dan proses aplikasi lama atau tidak mau berhenti saat keluar. Penyebabnya belum ditemukan; aplikasi Electron kosong di mesin itu juga lambat membuka jendela dan tidak mau berhenti.
+- Linux: pada sesi Wayland, hewan hanya mengikuti kursor saat kursor berada di atas aplikasi X11.
 
 ## 1.5.0 - 2026-12-28
 

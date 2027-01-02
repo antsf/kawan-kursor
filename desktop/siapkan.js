@@ -1,6 +1,6 @@
-// Builds app/ from ../index.html and ../ekstensi, like build.sh does. The result is also a loadable browser extension.
+// Builds app/ from ../index.html and ../ekstensi, like build.sh does. The result is also a loadable browser extension. The Tauri app passes its own folder.
 const fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), out = path.join(__dirname, 'app');
+const root = path.join(__dirname, '..'), out = path.join(__dirname, process.argv[2] ?? 'app');
 fs.rmSync(out, {recursive: true, force: true});
 fs.cpSync(path.join(root, 'ekstensi'), out, {recursive: true});
 const s = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<link rel="stylesheet" href="https:\/\/fonts[^>]*>\r?\n/, ''); // no network requests

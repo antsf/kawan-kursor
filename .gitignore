@@ -2,3 +2,6 @@ dist/
 .DS_Store
 node_modules/
 desktop/app/
+tauri/app/
+tauri/target/
+tauri/gen/
