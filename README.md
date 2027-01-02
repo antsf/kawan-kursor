@@ -2,9 +2,9 @@
 
 Hewan kecil yang mengejar kursor: kodok, kapibara, walrus, lobster air tawar. Ukuran dan warnanya bisa diubah.
 
-Bentuknya 3D dengan garis tepi putih, digambar langsung oleh shader tanpa file model. Kodok merangkak, melompat, dan berenang; kapibara berjalan, berlari, lalu menguap dan tidur kalau kursornya diam. Keduanya bisa menghadap ke segala arah, sedangkan walrus dan lobster menghadap ke samping. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
+Bentuknya 3D dengan garis tepi putih, digambar langsung oleh shader tanpa file model. Kodok merangkak, melompat, dan berenang; kapibara berjalan, berlari, lalu menguap dan tidur kalau kursornya diam. Keduanya bisa menghadap ke segala arah, sedangkan walrus dan lobster menghadap ke samping. Di halaman web dan ekstensi, tiap hewan punya mainan (teratai, bebek, kerang, atau bola) yang bisa digeser, dilempar, atau diketuk supaya dikejar dan dimainkan. Riwayat perubahan ada di [CHANGELOG.md](CHANGELOG.md).
 
-Unduh kedua zip di [Releases](https://github.com/antsf/kawan-kursor/releases/latest), atau buka `index.html` di browser untuk versi halaman web.
+Unduh zip untuk platform Anda di [Releases](https://github.com/antsf/kawan-kursor/releases). Tiap platform dirilis terpisah: `ekstensi-v…` untuk browser dan `mac-v…` untuk Mac (versi 1.4.0 ke bawah masih satu rilis, `v1.4.0`). Atau buka `index.html` di browser untuk versi halaman web.
 
 **Browser (Chrome, Edge, Brave, dan browser berbasis Chromium lain)**
 1. Buka zip `kawan-kursor-ekstensi.zip` dan simpan foldernya di tempat tetap.
@@ -34,3 +34,7 @@ Yang dibaca hanya posisi, klik, dan gulir kursor. Tidak ada ketikan atau isi hal
 Di Windows dan Linux, klik dan gulir dibaca lewat pustaka `uiohook-napi`. Pustaka itu juga menerima kejadian papan ketik dari sistem, tetapi aplikasi ini tidak mendengarkan atau menyimpannya.
 
 Membangun ulang ekstensi dan versi Mac: `./build.sh` (butuh macOS, Xcode Command Line Tools, dan Python 3). Versi desktop: `npm run build:win` di Windows atau `npm run build:linux` di Linux, dari folder `desktop`; hasilnya di `dist/desktop`. `npm run siapkan` hanya membuat `desktop/app`, yang juga bisa dimuat langsung sebagai ekstensi browser.
+
+## Kontribusi dan lisensi
+
+Kawan Kursor adalah proyek open source dengan [lisensi MIT](LICENSE). Cara ikut mengembangkannya ada di [CONTRIBUTING.md](CONTRIBUTING.md).
