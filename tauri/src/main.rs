@@ -67,8 +67,16 @@ fn start(app: &AppHandle) -> tauri::Result<()> {
     {
         use gtk::prelude::*;
         let w = _overlay.gtk_window()?;
-        w.set_type_hint(gtk::gdk::WindowTypeHint::Notification); // stays above panels, out of the window list
-        w.input_shape_combine_region(Some(&gtk::cairo::Region::create())); // click-through; Tauri's own call crashes before the window is shown and did not hold after
+        w.set_type_hint(gtk::gdk::WindowTypeHint::Notification); // no shadow from the compositor
+        w.input_shape_combine_region(Some(&gtk::cairo::Region::create())); // click-through; Tauri's own call crashes before the window is shown
+        // Some window managers (Openbox) wrap a window in a frame that catches the clicks anyway, so keep them out of it.
+        w.realize();
+        if let Some(g) = w.window() { g.set_override_redirect(true); }
+        // Nobody keeps such a window on top for us.
+        gtk::glib::timeout_add_local(Duration::from_millis(500), move || {
+            if let Some(g) = w.window().filter(|_| w.is_visible()) { g.raise(); }
+            gtk::glib::ControlFlow::Continue
+        });
     }
 
     let app = app.clone();
