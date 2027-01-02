@@ -16,18 +16,27 @@ for i in $(seq 20); do xdotool mousemove $((300 + i * 15)) $((300 + i * 5)); sle
 sleep 4; import -window root "$out/layar-1.png"
 xdotool click 1; sleep .25; import -window root "$out/layar-2.png"
 xdotool mousemove 1000 600; sleep .5; under; xdotool click 1; sleep .2; xdotool click 4; sleep 1; tembus=$(($(clicks) - awal))
-python3 - <<'PY' || true
+cat > "$out/bentuk.py" <<'PY'
+import sys
 from Xlib import display
 from Xlib.ext import shape
-d = display.Display(); W = d.screen().root
-def walk(w, depth=0):
-    g, n = w.get_geometry(), w.get_wm_name()
-    if g.width > 100 and depth < 5 and w.get_attributes().map_state == 2:
-        r = [(q.x, q.y, q.width, q.height) for q in w.shape_get_rectangles(shape.SK.Input).rectangles]
-        print('::notice::' + '>' * depth, hex(w.id), n, (g.x, g.y, g.width, g.height), 'menerima klik di', r[:4])
-    for c in w.query_tree().children: walk(c, depth + 1)
-for c in W.query_tree().children: walk(c)
+d = display.Display(); root = d.screen().root; say = []
+def walk(w, path=''):
+    try:
+        g, n = w.get_geometry(), w.get_wm_name()
+        if g.width >= 1000 and w.get_attributes().map_state == 2:
+            r = [(q.x, q.y, q.width, q.height) for q in w.shape_get_rectangles(shape.SK.Input).rectangles]
+            say.append(f'{path}{w.id:#x} {n} {g.width}x{g.height}+{g.x}+{g.y} klik={r[:3]}')
+        for c in w.query_tree().children: walk(c, path + '>')
+    except Exception as e: say.append(f'{path}{w.id:#x} {e!r}')
+for c in root.query_tree().children: walk(c)
+print('::notice::' + sys.argv[1] + ' | ' + ' | '.join(say))
 PY
+python3 "$out/bentuk.py" openbox || true
+xfwm4 --replace --compositor=off 2>/dev/null & sleep 4
+xdotool mousemove 1001 601; sleep .5; under; python3 "$out/bentuk.py" xfwm4 || true
+openbox --replace 2>/dev/null & sleep 3
+xdotool mousemove 1000 600; sleep .5; under; python3 "$out/bentuk.py" 'openbox lagi' || true
 kawan-kursor 2>> "$out/galat.txt" || true; sleep 5; import -window root "$out/layar-3.png"
 hidup=ya; kill -0 $app || hidup=tidak
 cat "$out/galat.txt"
