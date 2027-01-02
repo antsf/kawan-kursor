@@ -2,21 +2,39 @@
 # Smoke test for the installed Linux app on a virtual X screen: it appears, is see-through and click-through, and opens its settings.
 set -eu
 out=$1
-openbox & picom --backend xrender & sleep 2
-xsetroot -solid '#8899aa'
-xev -geometry 300x200+900+500 -event button > "$out/klik.txt" & sleep 1
+openbox 2>/dev/null & picom --backend xrender 2>/dev/null & sleep 2
+hsetroot -solid '#8899aa' # unlike xsetroot, this tells picom what the wallpaper is
+xev -geometry 300x200+900+500 -event button > "$out/klik.txt" & sleep 2
+import -window root "$out/layar-0.png"
 kawan-kursor 2> "$out/galat.txt" & app=$!
 sleep 12
 for i in $(seq 20); do xdotool mousemove $((300 + i * 15)) $((300 + i * 5)); sleep .05; done
 sleep 4; import -window root "$out/layar-1.png"
 xdotool click 1; sleep .25; import -window root "$out/layar-2.png"
 xdotool mousemove 1000 600 click 1 click 4; sleep 2
-kawan-kursor || true; sleep 5; import -window root "$out/layar-3.png"
-kill -0 $app || { echo "Aplikasinya berhenti sendiri"; cat "$out/galat.txt"; exit 1; }
+kawan-kursor 2>> "$out/galat.txt" || true; sleep 5; import -window root "$out/layar-3.png"
+hidup=ya; kill -0 $app || hidup=tidak
 cat "$out/galat.txt"
-hijau=$(convert "$out/layar-1.png" -fuzz 18% -fill white -opaque '#7ccf4e' -fill black +opaque white -format '%[fx:int(mean*w*h)]' info:)
-latar=$(convert "$out/layar-1.png" -format '%[pixel:p{60,60}]' info:)
-echo "piksel hijau: $hijau, latar: $latar"
-[ "$hijau" -gt 400 ] || { echo "Kodoknya tidak terlihat"; exit 1; }
-case "$latar" in *136,153,170*) ;; *) echo "Jendelanya tidak tembus pandang"; exit 1 ;; esac
-grep -q ButtonPress "$out/klik.txt" || { echo "Klik tidak sampai ke jendela di bawahnya"; exit 1; }
+python3 - "$out" $hidup <<'PY'
+import subprocess, sys
+out, alive = sys.argv[1:]
+W, H = 1280, 800
+def shot(n):
+    d = subprocess.run(['convert', f'{out}/layar-{n}.png', '-depth', '8', 'rgb:-'], capture_output=True, check=True).stdout
+    assert len(d) == W * H * 3, len(d); return d
+def changed(a, b): # picture of what differs, and a small map of it for the log
+    hit = [i for i in range(W * H) if max(abs(a[i * 3 + c] - b[i * 3 + c]) for c in range(3)) > 12]
+    cells = {(i % W // 16, i // W // 32) for i in hit}
+    print('\n'.join(''.join('#' if (x, y) in cells else '.' for x in range(W // 16)) for y in range(H // 32)))
+    return hit
+s = [shot(n) for n in range(4)]
+print('latar awal', tuple(s[0][:3])); print('hewan dan umpan:'); pet = changed(s[0], s[1])
+green = sum(1 for i in pet if s[1][i * 3 + 1] > s[1][i * 3] * 1.15 and s[1][i * 3 + 1] > s[1][i * 3 + 2] * 1.5)
+print('setelah klik:'); changed(s[1], s[2]); print('dengan pengaturan:'); popup = changed(s[2], s[3])
+clicks = open(f'{out}/klik.txt').read().count('ButtonPress')
+print(f'berubah {len(pet)} piksel, hijau {green}, jendela pengaturan {len(popup)}, klik tembus {clicks}')
+bad = [m for ok, m in [(alive == 'ya', 'Aplikasinya berhenti sendiri'), (green > 400, 'Kodoknya tidak terlihat'), (len(pet) < W * H * .05, 'Jendelanya tidak tembus pandang'),
+    (clicks >= 2, 'Klik tidak sampai ke jendela di bawahnya'), (len(popup) > 60000, 'Jendela pengaturan tidak terbuka')] if not ok]
+for m in bad: print('::error::' + m)
+sys.exit(bool(bad))
+PY
