@@ -18,7 +18,7 @@ html.play,html.play body{overflow:hidden;overscroll-behavior:none;touch-action:n
 @media(any-pointer:fine){html.play,html.play *{cursor:none!important}}
 button,a{font:inherit;color:inherit;border:0;background:none;padding:0;text-decoration:none}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.overlay{color-scheme:light}.overlay body{background:none}.overlay :is(header,main,#pond){display:none}@media print{.overlay #stage{display:none}}
+.overlay{color-scheme:light}.overlay body{background:none}.overlay :is(header,main,#pond){display:none}.overlay body>canvas{position:fixed;inset:0 auto auto 0;z-index:5;pointer-events:none;will-change:transform}.overlay #stage~canvas{z-index:7}@media print{.overlay body>canvas{display:none!important}}
 header{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:12px 24px}
 h1{display:flex;align-items:center;gap:8px;margin:0 auto 0 0;font-size:24px;line-height:1;font-weight:700}
 h1 canvas,#colors canvas{width:44px;height:44px;display:block;border-radius:50%}
@@ -712,7 +712,7 @@ function model() {
 }
 const linear = hex => [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 const BUF = [0, 1, 2].map(() => new Float32Array(72 * 4));
-/* Draws a model with its origin at the origin of c. Returns false when there is no WebGL. */
+/* Draws a model with its origin at the origin of c. Returns false when there is no WebGL. The picture shrinks by less than half, so low smoothing looks the same; high builds mipmaps for every frame. */
 function solid(c, m, {pal, kind = 4, eye = 0, pupil = .8, mouth = 0, body = frame(), head = body}) {
   const G = gl3(); if (!G) return false; const {g, u, cv} = G, box = [1e4, 1e4, -1e4, -1e4, 1e4, -1e4];
   m.list.forEach((q, i) => {
@@ -726,7 +726,7 @@ function solid(c, m, {pal, kind = 4, eye = 0, pupil = .8, mouth = 0, body = fram
   g.uniform4fv(u.bodyQ, body.q); g.uniform4f(u.bodyT, ...body.t, 0); g.uniform4fv(u.headQ, head.q); g.uniform4f(u.headT, ...head.t, head.big ?? 1);
   g.uniform4f(u.view, x0, y0, 1 / res, 0); g.uniform2f(u.zr, box[5] + 2, box[4] - 2); g.uniform4f(u.look, eye, pupil, mouth, !overlay && isDark() ? 1 : 0); g.uniform3fv(u.pal, pal.flat());
   g.drawArrays(g.TRIANGLES, 0, 3); if (g.isContextLost()) { GL = null; return false; }
-  c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, cv.height - h, w, h, x0, -(y0 + h / res), w / res, h / res); return true;
+  c.imageSmoothingQuality = 'low'; c.drawImage(cv, 0, cv.height - h, w, h, x0, -(y0 + h / res), w / res, h / res); return true;
 }
 const EYE = {open:0, happy:1, closed:2, dizzy:3}, eyes = p => EYE[p.eye] + (p.eye === 'open' ? min(.98, p.lid || 0) : 0), MOUTH = {flat:-1, smile:0, open:1, chew:1};
 const palette = k => k.pal3?.key === k.body ? k.pal3 : (k.pal3 = Object.assign([k.body, k.belly, k.foot, k.dark, k.muzzle ?? k.blush, k.tip ?? k.blush, '#101014', '#5a1226', '#ff7d95', '#fbf3df', k.iris ?? '#3a2412', '#ffa62b', '#4c9a3c'].map(linear), {key:k.body}));
@@ -1280,6 +1280,7 @@ if (overlay) { // the host reports the pointer: kursor(['move', x, y]) or the sa
     else if (kind === 'skin' && SKINS[a]) { // ['skin', index, colour or '', size]
       tint(SKINS[a], b); zoom = clamp(+c || 1, .5, 2); if (skin !== SKINS[a]) { skin = SKINS[a]; settle(); }
     }
+    if (nap) wake();
   };
   addEventListener('message', e => { if (e.source === parent && Array.isArray(e.data)) window.kursor(e.data); });
 }
@@ -1516,8 +1517,35 @@ function step(dt, now) {
   drops = drops.filter(o => { o.vz -= 900 * dt; o.z += o.vz * dt; o.x += o.vx * dt; return o.z > 0; });
 }
 
+/* Installed versions draw on small canvases that follow the animal, its bait and its toy: redrawing the whole screen costs far more than the 3D. */
+const layer = () => document.body.appendChild(document.createElement('canvas')), lure = overlay && layer(), prize = overlay && toys && layer();
+function pin(cv, x, y, w, h) { // like fit(), for the part of the screen from x, y; whole device pixels, or it blurs
+  const d = min(devicePixelRatio || 1, 2), left = Math.round(x * d) / d, top = Math.round(y * d) / d;
+  cv.style.transform = `translate(${left}px,${top}px)`; cv.hidden = false;
+  return () => { w = Math.ceil(w); h = Math.ceil(h); cv.style.width = w + 'px'; cv.style.height = h + 'px'; const c = fit(cv, w, h); c.translate(-left, -top); return c; };
+}
+function stageFood(now, s) { // moves with every frame but is redrawn less often, and the mandarin never changes
+  lure.hidden = !!caught; if (caught) return;
+  const off = 12 + 14 * s, half = max(80, 45 * s), clear = pin(lure, ptr.x + off - half, ptr.y + off - half, half * 2, half * 2);
+  const look = [skin.kind, s, devicePixelRatio, !!gl3()].join(); if (lure.look === look && (skin.kind === 'capy' || calm.matches || now - lure.at < 30)) return;
+  lure.look = look; lure.at = now; clear(); const c = lure.getContext('2d'), d = min(devicePixelRatio || 1, 2); c.setTransform(d, 0, 0, d, 0, 0); food(c, half, half, now / 1000, s);
+}
+function stageToy(k, look) { // null when the last drawing still fits
+  const side = 70 * k + 36, clear = pin(prize, lily.x - side, lily.y - lily.z - 110 * k - 20, side * 2, Math.ceil((145 * k + 25 + lily.z) / 64) * 64);
+  look = [skin.kind, k, lily.turn, lily.tilt, lily.face, lily.clap, devicePixelRatio, !!gl3(), ...look].join(); if (prize.look === look) return null;
+  prize.look = look; return clear();
+}
+const speech = c => {
+  if (lily.say > 0) { c.save(); c.translate(lily.x, lily.y - lily.z - 66 * big(lily.y)); c.fillStyle = '#fff'; c.strokeStyle = '#15282b'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, 31, 12, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#15282b'; c.font = '700 14px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('KWEK!', 0, 1); c.restore(); }
+};
+function stage() {
+  if (!overlay) return fit($('#stage'), W, H);
+  const far = act?.id === 'left' ? reach() + 60 : 0, side = max(250 * S, far), up = max(310 * S, far), down = max(110 * S, far); // the tongue needs more room
+  return pin($('#stage'), f.x - side, f.y - up, side * 2, up + down)();
+}
+
 function draw(now) {
-  const c = fit($('#stage'), W, H), t = now / 1000, p = P;
+  const c = stage(), t = now / 1000, p = P;
   const fy = f.y - f.up * 20 * big(lily.y);
   ambient(c, t);
   c.lineWidth = 2.5;
@@ -1526,24 +1554,26 @@ function draw(now) {
   let tip = null;
   const drawFrog = () => { hold = null; p.live = 1; c.save(); c.translate(f.x, fy); c.scale(S, S); tip = creature(c, p, skin, f.back); c.restore(); };
   const playing = game?.phase === 'play';
-  const drawLily = () => {
-    if (!toys) return; const carry = carried(); if (carry && !hold) return; // the flat drawing holds its own
+  const drawLily = (c, above) => {
+    if (!toys) return; const carry = carried(); if (carry && !hold) { if (overlay) prize.hidden = true; return; } // the flat drawing holds its own
     if (carry) { const u = ss(0, .45, game.pt), x = f.x + hold.x * S, z = f.y - fy - hold.y * S; lily.x = game.from.x + (x - game.from.x) * u; lily.y = game.from.y + (f.y - game.from.y) * u; lily.z = z * u + sin(u * PI) * 16 * S; lily.turn = game.turn + (p.turn || 0); if (skin.kind === 'capy') lily.face = f.side; }
     const k = big(lily.y), under = skin.kind === 'lob';
+    const near = !lily.held && !game && hypot(ptr.x - lily.x, ptr.y - lily.y + lily.z + 14 * k) < grab(); // hops now and then to say "tap me"
+    if (overlay) { prize.style.zIndex = above ? 6 : 4; if (!(c = stageToy(k, [carry ? -1 : lily.z, near, playing && p.shell, playing && skin.kind === 'frog' && p.roll, lily.say > 0]))) return; speech(c); }
     if (carry) {} else if (under) dot(c, lily.x, lily.y + 5, 34 * k, 8 * k, 'rgba(80,60,30,.22)');
     else if (skin.kind !== 'frog') { if (wet(lily.x, lily.y)) { dot(c, lily.x, lily.y + 6, 44 * k, 9 * k, 'rgba(255,255,255,.55)'); dot(c, lily.x, lily.y + 7, 37 * k, 7 * k, 'rgba(40,110,120,.35)'); } else dot(c, lily.x, lily.y + 6, 32 * k, 7 * k, 'rgba(60,60,20,.25)'); }
     else { dot(c, lily.x, lily.y + 6, 36 * k, 12 * k, '#2f7d4a'); dot(c, lily.x, lily.y + 4, 34 * k, 10 * k, '#6dbb62'); }
     if (playing && p.shell === 1) return openShell(c, lily.x, lily.y, k);
-    const near = !lily.held && !game && hypot(ptr.x - lily.x, ptr.y - lily.y + lily.z + 14 * k) < grab(); // hops now and then to say "tap me"
     c.save(); c.translate(lily.x, lily.y - lily.z + (lily.held || calm.matches || carry || !wet(lily.x, lily.y + 1) && skin.kind !== 'frog' || overlay ? 0 : sin(t * 1.6) * 2)); c.rotate(playing && skin.kind === 'frog' ? p.roll * .8 : lily.tilt); if (near) c.scale(1.08, 1.08); if (playing && skin.kind === 'frog') c.scale(1.15, .7); // petals spread under its weight
     if (skin.kind === 'capy') c.scale(lily.face, 1); if (skin.kind === 'lob') c.scale(1, 1 - .4 * lily.clap);
     toy(c, 0, 0, k, lily.turn); c.restore();
   };
-  if (carried() || !(playing && skin.kind === 'frog') && lily.y > f.y && f.up < .3) { drawFrog(); drawLily(); } else { drawLily(); drawFrog(); }
+  if (carried() || !(playing && skin.kind === 'frog') && lily.y > f.y && f.up < .3) { drawFrog(); drawLily(c, true); } else { drawLily(c); drawFrog(); }
   for (const o of drops) { if (o.on === 'water') { dot(c, o.x, o.y - o.z, 3.6, 4.4, '#fff'); dot(c, o.x, o.y - o.z, 2.2, 3, '#7cc9e8'); } else dot(c, o.x, o.y - o.z, 2.6, 1.8, {sand:'#c9ad74', snow:'#a9d0e6'}[o.on] ?? '#6f9a4c'); }
-  if (lily.say > 0) { c.save(); c.translate(lily.x, lily.y - lily.z - 66 * big(lily.y)); c.fillStyle = '#fff'; c.strokeStyle = '#15282b'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 0, 31, 12, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#15282b'; c.font = '700 14px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('KWEK!', 0, 1); c.restore(); }
-  const bait = size() * 1.1, off = overlay ? 12 + 14 * bait : 0;
-  if (!caught) food(c, ptr.x + off, ptr.y + off, t, bait * depth(ptr.y)); // beside the real pointer, so links and text stay easy to hit
+  if (!overlay) speech(c);
+  const bait = size() * 1.1;
+  if (overlay) stageFood(now, bait); // beside the real pointer, so links and text stay easy to hit
+  if (!caught) overlay || food(c, ptr.x, ptr.y, t, bait * depth(ptr.y));
   else if (tip) food(c, f.x + tip.x * S, fy + tip.y * S, t, S * 1.1);
 }
 
@@ -1553,13 +1583,16 @@ function tell() { const k = big(lily.y), m = [lily.x, lily.y - lily.z - 14 * k, 
 let last = 0, hot = null;
 $('#moves').onpointerover = e => { hot = e.target.closest('button'); };
 $('#moves').onpointerleave = () => { hot = null; };
+let nap = 0;
+function wake() { clearTimeout(nap); nap = 0; requestAnimationFrame(loop); }
 function loop(now) {
-  if (overlay && idle > 1 && now - last < (act?.id === 'rest' ? 120 : 30)) return requestAnimationFrame(loop); // always on, so draw less while nothing happens
+  const gap = !overlay ? 0 : act?.id === 'rest' ? (act.t > (clip('rest').intro ?? 1) ? 80 : 30) : idle > 1 ? 30 : 13; // always on, so draw less while nothing happens, and never above about 60 fps
+  if (now - last < gap) { if (gap < 20) requestAnimationFrame(loop); else nap = setTimeout(wake, gap - (now - last) - 6); return; }
   const dt = clamp((now - last) / 1000, 0, overlay ? .13 : .05); last = now;
   if (playing()) {
     step(dt, now); draw(now); if (overlay && toys) tell();
     const cur = lily.held || game ? 'drag' : act?.id ?? f.gait;
-    for (const b of thumbs) {
+    if (!overlay) for (const b of thumbs) {
       const on = b.dataset.id === cur, live = (on || b === hot) && !calm.matches;
       b.classList.toggle('on', on);
       if (live) thumb(b, now / 1000 % clip(b.dataset.id).dur); else if (b.live) thumb(b);

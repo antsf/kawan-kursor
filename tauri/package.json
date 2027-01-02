@@ -1,0 +1,13 @@
+{
+  "name": "kawan-kursor-tauri",
+  "version": "1.6.0",
+  "private": true,
+  "scripts": {
+    "siapkan": "node ../desktop/siapkan.js ../tauri/app",
+    "prebuild": "npm run siapkan",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

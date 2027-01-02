@@ -1,20 +1,18 @@
-# Tiap platform dirilis terpisah lewat tag: ekstensi-v1.2.3 atau mac-v1.2.3.
-# Pull request hanya merakit, untuk memastikan build.sh jalan di macOS.
+# Tiap platform dirilis terpisah lewat tag: ekstensi-v1.2.3, mac-v1.2.3, windows-v1.2.3, atau linux-v1.2.3.
+# Pull request hanya merakit dan menguji semuanya; hasilnya bisa diunduh dari halaman Actions.
 name: Rilis
 
 on:
   push:
-    tags: ['ekstensi-v*', 'mac-v*']
+    tags: ['ekstensi-v*', 'mac-v*', 'windows-v*', 'linux-v*']
   pull_request:
 
 permissions:
   contents: read
 
 jobs:
-  rakit:
-    # Intel: antrean mesin arm64 sering penuh. build.sh tetap merakit kedua arsitektur.
-    runs-on: macos-15-intel
-    timeout-minutes: 15
+  cek:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Cocokkan tag dengan versi di sumber
@@ -22,13 +20,23 @@ jobs:
         run: |
           case "$GITHUB_REF_NAME" in
             ekstensi-v*) versi=$(jq -r .version ekstensi/manifest.json) ;;
-            mac-v*) versi=$(plutil -extract CFBundleShortVersionString raw mac/Info.plist) ;;
+            mac-v*) versi=$(python3 -c "import plistlib; print(plistlib.load(open('mac/Info.plist', 'rb'))['CFBundleShortVersionString'])") ;;
+            *) versi=$(jq -r .version tauri/tauri.conf.json) ;;
           esac
           if [ "${GITHUB_REF_NAME#*-v}" != "$versi" ]; then
             echo "::error::Tag $GITHUB_REF_NAME tidak cocok dengan versi $versi di sumber"
             exit 1
           fi
           grep -q "^## $versi " CHANGELOG.md || { echo "::error::CHANGELOG.md belum punya bagian $versi"; exit 1; }
+
+  rakit:
+    needs: cek
+    if: github.event_name == 'pull_request' || startsWith(github.ref_name, 'mac-') || startsWith(github.ref_name, 'ekstensi-')
+    # Intel: antrean mesin arm64 sering penuh. build.sh tetap merakit kedua arsitektur.
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
       - run: ./build.sh
       - name: Periksa hasil
         run: |
@@ -36,15 +44,70 @@ jobs:
           unzip -tq dist/kawan-kursor-mac.zip
           codesign --verify --deep --strict "dist/Kawan Kursor.app"
           lipo "dist/Kawan Kursor.app/Contents/MacOS/KawanKursor" -verify_arch arm64 x86_64
+      - name: Jalankan aplikasinya
+        run: |
+          open "dist/Kawan Kursor.app"; sleep 15
+          pgrep -x KawanKursor
+          screencapture -x dist/layar-mac.png || true
       - uses: actions/upload-artifact@v7
         with:
-          name: zip
-          path: dist/*.zip
+          name: mac-dan-ekstensi
+          path: |
+            dist/*.zip
+            dist/*.png
+          if-no-files-found: error
+
+  windows:
+    needs: cek
+    if: github.event_name == 'pull_request' || startsWith(github.ref_name, 'windows-')
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: {run: {working-directory: tauri, shell: bash}}
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npm run build -- -- --locked
+      - run: mkdir ../dist && cp target/release/bundle/nsis/*-setup.exe ../dist/kawan-kursor-windows-instal.exe
+      - name: Pasang, jalankan, copot
+        shell: pwsh
+        run: |
+          Start-Process ../dist/kawan-kursor-windows-instal.exe /S -Wait
+          $dir = "$env:LOCALAPPDATA/Kawan Kursor"
+          $app = Start-Process "$dir/kawan-kursor.exe" -PassThru
+          Start-Sleep 15
+          if ($app.HasExited) { throw 'Aplikasinya berhenti sendiri' }
+          Stop-Process -Id $app.Id -Force; Start-Sleep 2
+          Start-Process "$dir/uninstall.exe" /S -Wait
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    needs: cek
+    if: github.event_name == 'pull_request' || startsWith(github.ref_name, 'linux-')
+    runs-on: ubuntu-22.04 # yang tertua yang punya WebKitGTK 4.1, supaya jalan juga di distro lama
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev xvfb openbox picom hsetroot xdotool x11-utils x11-xserver-utils imagemagick dbus-x11
+      - run: npm ci && npm run build -- -- --locked
+        working-directory: tauri
+      - run: mkdir dist && cp tauri/target/release/bundle/deb/*.deb dist/kawan-kursor-linux.deb && cp tauri/target/release/bundle/rpm/*.rpm dist/kawan-kursor-linux.rpm
+      - run: sudo apt-get install -y ./dist/kawan-kursor-linux.deb
+      - name: Jalankan di layar maya
+        run: xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- sh tauri/uji-linux.sh dist
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: linux
+          path: dist/*
           if-no-files-found: error
 
   terbit:
-    if: github.event_name == 'push'
-    needs: rakit
+    needs: [cek, rakit, windows, linux]
+    if: ${{ github.event_name == 'push' && !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,20 +115,22 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: zip
           path: dist
+          merge-multiple: true
       - name: Terbitkan rilis
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           versi=${GITHUB_REF_NAME#*-v}
           case "$GITHUB_REF_NAME" in
-            ekstensi-v*) nama=Ekstensi; zip=kawan-kursor-ekstensi.zip ;;
-            mac-v*) nama=Mac; zip=kawan-kursor-mac.zip ;;
+            ekstensi-v*) nama=Ekstensi; file=dist/kawan-kursor-ekstensi.zip ;;
+            mac-v*) nama=Mac; file=dist/kawan-kursor-mac.zip ;;
+            windows-v*) nama=Windows; file=dist/kawan-kursor-windows-instal.exe ;;
+            linux-v*) nama=Linux; file="dist/kawan-kursor-linux.deb dist/kawan-kursor-linux.rpm" ;;
           esac
           {
             echo "Cara pasang ada di README. Tiap platform dirilis terpisah; catatan di bawah mencakup semua platform."
             awk -v v="$versi" '/^## /{f=($2==v);next} f' CHANGELOG.md
           } > catatan.md
-          gh release create "$GITHUB_REF_NAME" "dist/$zip" --verify-tag \
+          gh release create "$GITHUB_REF_NAME" $file --verify-tag \
             --title "Kawan Kursor $nama $versi" --notes-file catatan.md
