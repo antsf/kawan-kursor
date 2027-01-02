@@ -4,7 +4,7 @@ set -eu
 out=$1
 openbox 2>/dev/null & picom --backend xrender 2>/dev/null & sleep 2
 hsetroot -solid '#8899aa' # unlike xsetroot, this tells picom what the wallpaper is
-xev -geometry 300x200+900+500 -event button > "$out/klik.txt" & sleep 2
+stdbuf -oL xev -geometry 300x200+900+500 -event button > "$out/klik.txt" & sleep 2 # line by line, or the clicks are still in its buffer when they are counted
 import -window root "$out/layar-0.png"
 kawan-kursor 2> "$out/galat.txt" & app=$!
 sleep 12
